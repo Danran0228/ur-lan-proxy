@@ -264,12 +264,14 @@ ur-lan-proxy/
 │   └── README.md
 ├── gateway/                       # 可选：透明网关模式（TUN + 策略路由，需 sudo，默认不装）
 ├── docs/
+│   ├── DEPLOY.md                  # 部署文档（全新机器依赖与安装步骤）
 │   └── MANUAL.md                  # 运维手册
 └── .gitignore
 ```
 
 ## 文档
 
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — 部署文档（依赖清单、Windows / Ubuntu 全新机器部署与验证）
 - [`docs/MANUAL.md`](docs/MANUAL.md) — Ubuntu 运维手册（组成、常用命令、更换出口、故障排查、卸载）
 - [`windows/README.md`](windows/README.md) — Windows 独立服务端与远程客户端完整说明
 
