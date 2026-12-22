@@ -1,4 +1,4 @@
-﻿# update-rulesets.ps1 — 更新 Windows 版 ur-lan-proxy 的CN 分流规则集
+﻿# update-rulesets.ps1 — 更新 Windows 版 ur-lan-proxy 的 CN 分流规则集
 # 移植 scripts/update-rulesets.sh：下载 SagerNet release 数据库 → sha256 校验 →
 # sing-box 导出 → rule-set 编译 → 替换（失败回滚）→ config.json check → 若本机 sing-box 在跑则重启。
 # 用法: powershell -NoProfile -ExecutionPolicy Bypass -File update-rulesets.ps1

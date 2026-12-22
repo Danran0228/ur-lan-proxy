@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 更新 ur-lan-proxy 使用的CN 分流规则集（geosite-cn.srs / geoip-cn.srs）。
+# 更新 ur-lan-proxy 使用的 CN 分流规则集（geosite-cn.srs / geoip-cn.srs）。
 # 通过镜像下载 SagerNet release 数据库，校验 sha256，用 sing-box 导出并编译，
 # 校验配置（失败回滚）后重启服务。首次安装时（还没有 config.json）只写入规则集。
 set -euo pipefail
