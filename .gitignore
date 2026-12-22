@@ -1,0 +1,17 @@
+# 运行时配置与密钥（绝不入库）
+install.conf
+api-key.txt
+url.txt
+selected-exit.json
+select-results.json
+auto-exit-state.json
+config.json
+/config.template.json
+*.log
+*.local
+rule-sets/
+__pycache__/
+*.pyc
+.env
+
+# Windows 运行时配置保存在 %APPDATA%\urproxy\config.json，不在仓库内

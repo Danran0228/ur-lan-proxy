@@ -1,0 +1,83 @@
+{
+  "log": {
+    "level": "error",
+    "timestamp": true
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "lan-in",
+      "listen": "0.0.0.0",
+      "listen_port": __PORT__,
+      "udp_timeout": "1m"
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "http",
+      "tag": "ur-out",
+      "server": "__SERVER__",
+      "server_port": __SERVER_PORT__,
+      "tls": {
+        "enabled": true,
+        "server_name": "__SERVER__"
+      }
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "route": {
+    "rule_set": [
+      {
+        "type": "local",
+        "tag": "geosite-cn",
+        "format": "binary",
+        "path": "__BASE__/rule-sets/geosite-cn.srs"
+      },
+      {
+        "type": "local",
+        "tag": "geoip-cn",
+        "format": "binary",
+        "path": "__BASE__/rule-sets/geoip-cn.srs"
+      }
+    ],
+    "rules": [
+      {
+        "source_ip_cidr": [
+          "127.0.0.1/32",
+          "__LAN_CIDR__"
+        ],
+        "invert": true,
+        "action": "reject"
+      },
+      {
+        "action": "sniff"
+      },
+      {
+        "ip_is_private": true,
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "ip_cidr": [
+          "100.64.0.0/10"
+        ],
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "geosite-cn",
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "geoip-cn",
+        "action": "route",
+        "outbound": "direct"
+      }
+    ],
+    "final": "ur-out"
+  }
+}

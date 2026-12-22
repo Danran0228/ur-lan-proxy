@@ -1,0 +1,12 @@
+[Unit]
+Description=URnetwork LAN proxy (sing-box mixed inbound -> hosted HTTPS proxy)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/sing-box run -c %h/.config/ur-lan-proxy/config.json
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

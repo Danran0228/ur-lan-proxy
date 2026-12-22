@@ -1,0 +1,6 @@
+[Unit]
+Description=URnetwork exit health probe (dry-run, no switching)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/ur-lan-proxy/auto-exit.py

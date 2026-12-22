@@ -1,0 +1,6 @@
+[Unit]
+Description=Update CN rule-sets for ur-lan-proxy
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/ur-lan-proxy/update-rulesets.sh

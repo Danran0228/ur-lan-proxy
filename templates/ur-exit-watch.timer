@@ -1,0 +1,11 @@
+[Unit]
+Description=Probe URnetwork exit health every 2 minutes (dry-run)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=15s
+Unit=ur-exit-watch.service
+
+[Install]
+WantedBy=timers.target

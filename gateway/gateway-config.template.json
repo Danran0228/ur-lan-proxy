@@ -1,0 +1,104 @@
+{
+  "log": {
+    "level": "warn",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "local",
+        "type": "local"
+      },
+      {
+        "tag": "ur-dns",
+        "type": "https",
+        "server": "1.1.1.1",
+        "detour": "ur-out"
+      }
+    ],
+    "final": "ur-dns"
+  },
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "interface_name": "urtun0",
+      "address": [
+        "10.250.0.1/30"
+      ],
+      "mtu": 1500,
+      "auto_route": false,
+      "strict_route": false,
+      "stack": "system"
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "http",
+      "tag": "ur-out",
+      "server": "__SERVER__",
+      "server_port": __SERVER_PORT__,
+      "tls": {
+        "enabled": true,
+        "server_name": "__SERVER__"
+      },
+      "domain_resolver": "local"
+    },
+    {
+      "type": "direct",
+      "tag": "direct",
+      "domain_resolver": "local"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "protocol": "dns",
+        "action": "hijack-dns"
+      },
+      {
+        "ip_is_private": true,
+        "action": "reject"
+      },
+      {
+        "rule_set": "geosite-cn",
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "geoip-cn",
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "network": "udp",
+        "action": "reject"
+      },
+      {
+        "source_ip_cidr": [
+          "__LAN_CIDR__"
+        ],
+        "action": "route",
+        "outbound": "ur-out"
+      }
+    ],
+    "final": "ur-out",
+    "rule_set": [
+      {
+        "type": "local",
+        "tag": "geosite-cn",
+        "format": "binary",
+        "path": "/etc/ur-gateway/rule-sets/geosite-cn.srs"
+      },
+      {
+        "type": "local",
+        "tag": "geoip-cn",
+        "format": "binary",
+        "path": "/etc/ur-gateway/rule-sets/geoip-cn.srs"
+      }
+    ]
+  }
+}
