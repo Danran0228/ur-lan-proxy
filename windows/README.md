@@ -30,7 +30,7 @@
 
 - Windows 10/11 自带 **PowerShell 5.1**
 - Windows 自带 **`curl.exe`**（网络探测与下载使用；脚本中统一写 `curl.exe`）
-- **`sing-box.exe` 1.14.x windows-amd64**（需自行下载；安装时指定路径或从 PATH 查找，安装时会校验可执行且版本为 1.14.x）
+- **`sing-box.exe` ≥ 1.14（推荐 1.14.x）windows-amd64**（需自行下载；安装时指定路径或从 PATH 查找，安装时会校验可执行且版本 ≥ 1.14；低于 1.14 拒绝，非 1.14.x 仅提示“未经验证”后允许继续）
 - **URnetwork 长期 API key**（安装时人工输入，不回显；也可留空跳过，稍后放在 `api-key.txt`）
 - 无需 Python，无需管理员权限（防火墙规则可由管理员另行添加）
 
@@ -45,7 +45,7 @@
    - 本机局域网 IPv4（自动探测默认值，请确认）
    - 允许访问代理的局域网网段 CIDR（默认 `<IPv4 前三段>.0/24`，会校验格式）
    - 代理监听端口（默认 `7890`）
-   - `sing-box.exe` 路径（也可直接输入 `sing-box` 从 PATH 查找；要求 1.14.x）
+   - `sing-box.exe` 路径（也可直接输入 `sing-box` 从 PATH 查找；要求 ≥ 1.14，推荐 1.14.x）
    - URnetwork API key（`Read-Host -AsSecureString`，不回显；已有 `api-key.txt` 会询问是否复用；允许留空跳过）
    - 出口优选候选位置（默认 `JP,KR,TW,SG`）
 4. 安装脚本会：
@@ -150,7 +150,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\auto
 | 现象 | 检查/处理 |
 |---|---|
 | 安装报找不到模板/脚本 | 在项目完整的 `windows` 目录下运行 `install.cmd`（需要上级 `templates\config.template.json` 与 `scripts\*.ps1`） |
-| 安装报 sing-box 版本不对 | 需要 1.14.x windows-amd64；下载后重新运行 `install.ps1` 填写正确路径 |
+| 安装报 sing-box 版本不对 | 需要 ≥ 1.14 的 windows-amd64（推荐 1.14.x）；低于 1.14 会被拒绝；下载后重新运行 `install.ps1` 填写正确路径 |
 | `urproxy on` 启动失败 | 查看 `%APPDATA%\ur-lan-proxy\sing-box.log`、`sing-box.stdout.log`；确认 `config.json` 已由 `pin-exit.ps1` 生成；确认 `install.conf` 的 `SING_BOX` 路径可执行；端口是否被占用：`netstat -ano \| findstr :<PORT>` |
 | 本机代理端口不可达 | `urproxy status` 看进程/端口；检查是否被杀毒/安全软件拦截；看 sing-box 日志 |
 | 局域网设备连不上 | 设备与 Windows 是否同一局域网；`urproxy status` 共享是否显示开启；`config.json` inbound `listen` 是否为 `0.0.0.0`；Windows 防火墙规则 `ur-lan-proxy` 是否生效（需管理员）；路由器是否开启 AP 隔离；设备代理填 `<Windows-IP>:<PORT>` |

@@ -60,8 +60,8 @@ Ubuntu / Windows 独立版  <PORT>（sing-box mixed 入站；来源白名单 127
 
 | 平台 | 要求 |
 |---|---|
-| Ubuntu（服务端） | 带用户级 systemd 的 Ubuntu；`sing-box` **1.14.x**（`/usr/bin/sing-box`，支持 `rule-set` / `route.rules` 语法）；`python3`、`curl`、`sha256sum`、`systemctl --user`；可选 `ufw`（放行局域网 → 端口）、`gsettings`（GNOME 系统代理） |
-| Windows 独立服务端 | Windows 10/11 自带 PowerShell 5.1 与 `curl.exe`；`sing-box.exe` **1.14.x windows-amd64**（自行下载，安装时指定路径）；**无需 Python** |
+| Ubuntu（服务端） | 带用户级 systemd 的 Ubuntu；`sing-box` **≥ 1.14**（推荐 1.14.x；安装时校验，低于 1.14 拒绝、非 1.14.x 提示未验证；`/usr/bin/sing-box`，支持 `rule-set` / `route.rules` 语法）；`python3`、`curl`、`sha256sum`、`systemctl --user`；可选 `ufw`（放行局域网 → 端口）、`gsettings`（GNOME 系统代理） |
+| Windows 独立服务端 | Windows 10/11 自带 PowerShell 5.1 与 `curl.exe`；`sing-box.exe` **≥ 1.14（推荐 1.14.x）windows-amd64**（自行下载，安装时指定路径；低于 1.14 拒绝、非 1.14.x 提示未验证）；**无需 Python** |
 | Windows 远程客户端 | 仅系统自带组件 |
 | 通用 | URnetwork 账号与长期 API key（形如 `urn_...`，在 ur.io 获取） |
 
@@ -108,7 +108,7 @@ systemctl --user enable --now ur-lan-proxy.service
 windows\install.cmd
 ```
 
-按提示输入局域网 IP、CIDR、端口、`sing-box.exe`（1.14.x）路径、URnetwork API key（可跳过）与候选位置。
+按提示输入局域网 IP、CIDR、端口、`sing-box.exe`（≥ 1.14，推荐 1.14.x）路径、URnetwork API key（可跳过）与候选位置。
 
 - 数据目录：`%APPDATA%\ur-lan-proxy`（脚本、`config.template.json`、`install.conf`、`api-key.txt`、规则集、日志）；
 - 首次安装会下载并编译规则集，可选运行 `select-exit.ps1` + `pin-exit.ps1`；

@@ -63,8 +63,26 @@ fi
 SING_BOX="$(command -v sing-box || true)"
 [ -n "$SING_BOX" ] || SING_BOX='/usr/bin/sing-box'
 if [ ! -x "$SING_BOX" ]; then
-  echo "找不到可执行的 sing-box（需要 1.14.x 支持 rule-set/route 语法）；请先安装后重试。" >&2
+  echo "找不到可执行的 sing-box（需要 >= 1.14，推荐 1.14.x；支持 rule-set/route 语法）；请先安装后重试。" >&2
   exit 1
+fi
+
+# 校验 sing-box 版本：可执行且可解析，要求 >= 1.14（推荐 1.14.x，其余仅提示未验证）
+SB_VER="$("$SING_BOX" version 2>/dev/null | awk 'NR==1 { for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+\.[0-9]+/) { print $i; exit } }')"
+SB_MAJ="${SB_VER%%.*}"
+SB_MIN_REST="${SB_VER#*.}"
+SB_MIN="${SB_MIN_REST%%.*}"
+SB_MIN="${SB_MIN%%[!0-9]*}"
+if ! [[ "$SB_MAJ" =~ ^[0-9]+$ && "$SB_MIN" =~ ^[0-9]+$ ]]; then
+  echo "无法识别 sing-box 版本（需要 >= 1.14，推荐 1.14.x）：$SING_BOX；请确认可执行后重试。" >&2
+  exit 1
+fi
+if [ "$SB_MAJ" -lt 1 ] || { [ "$SB_MAJ" -eq 1 ] && [ "$SB_MIN" -lt 14 ]; }; then
+  echo "sing-box 版本过低：$SB_VER（需要 >= 1.14，推荐 1.14.x）；请升级后重试。" >&2
+  exit 1
+fi
+if [ "$SB_MAJ" -ne 1 ] || [ "$SB_MIN" -ne 14 ]; then
+  echo "提示：检测到 sing-box 版本 $SB_VER，非 1.14.x（未经验证）；如遇配置语法/行为问题请改用 1.14.x。" >&2
 fi
 
 mkdir -p "$BASE"
