@@ -57,14 +57,18 @@ sing-box mixed 入站（仅放行 127.0.0.1 + <LAN-CIDR>）
 
 ## 3. Windows 独立服务端部署
 
-### 3.1 准备
+整个流程分两步：**安装**（只做一次，生成配置）和**启动**（每次需要时手动执行）。
 
-1. 安装 Windows 10/11（自带 PowerShell 5.1 与 `curl.exe`）
-2. 准备 `sing-box.exe`（≥ 1.14，推荐 1.14.x windows-amd64）
-3. 准备 URnetwork API key
-4. 克隆或复制整个项目到本机（安装脚本需要读取 `templates\config.template.json`）
+### 3.1 第一步：准备
 
-### 3.2 安装
+1. 准备 `sing-box.exe`（≥ 1.14，推荐 1.14.x windows-amd64），放在任意目录并记住路径，例如 `D:\apps\sing-box\sing-box.exe`
+2. 准备 URnetwork API key（`urn_...`，在 ur.io 获取）
+3. 把**整个仓库**克隆或复制到本机（不能只复制 `windows\` 目录，安装脚本需要读取 `templates\config.template.json`）
+4. 用 `ipconfig` 确认本机局域网 IPv4（例如 `192.168.3.47`；多网卡或 VPN 时注意选对网卡）
+
+### 3.2 第二步：运行安装脚本（只做一次）
+
+在 cmd 中：
 
 ```bat
 git clone ssh://git@ssh.github.com:443/Danran0228/ur-lan-proxy.git
@@ -72,52 +76,83 @@ cd ur-lan-proxy
 windows\install.cmd
 ```
 
-按提示输入（回车接受默认值）：
+或在 PowerShell 中：
 
-| 参数 | 默认 |
+```powershell
+git clone ssh://git@ssh.github.com:443/Danran0228/ur-lan-proxy.git
+cd ur-lan-proxy
+powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1
+```
+
+脚本会依次提问，逐个回答：
+
+| 提示 | 怎么答 |
 |---|---|
-| 本机局域网 IPv4 | 自动探测 |
-| 允许访问代理的 CIDR | `<IPv4 前三段>.0/24` |
-| 代理监听端口 | `7890` |
-| `sing-box.exe` 路径 | 从 PATH 查找或手动输入 |
-| URnetwork API key | 不回显，可留空跳过（无 key 不生成 `config.json`） |
-| 出口优选候选位置 | `JP,KR,TW,SG` |
-| 是否现在运行出口优选并钉住 | 默认 y（耗时数分钟，期间服务短暂中断） |
+| 本机局域网 IPv4 `[自动探测]` | 探测正确直接回车；多网卡 / VPN 时默认值可能不对，手动输入正确 IP（如 `192.168.3.47`） |
+| 允许访问代理的局域网网段（CIDR） `[<IP 前三段>.0/24]` | 直接回车 |
+| 代理监听端口 `[7890]` | 直接回车 |
+| sing-box.exe 路径 | 输入完整路径，如 `D:\apps\sing-box\sing-box.exe`（版本低于 1.14 只提示未经验证，不中断） |
+| URnetwork 长期 API key | 输入 key（不回显）；留空会跳过且不生成 `config.json` |
+| 出口优选候选位置 `[JP,KR,TW,SG]` | 直接回车 |
+| 现在运行出口优选并钉住最佳固定出口？ `[Y/n]` | 输入 `y`（**必须运行才会生成 `config.json`**；选 n 则稍后需手动运行 `pin-exit.ps1`） |
 
-安装脚本会写入脚本/模板/`install.conf`/`api-key.txt`，首次下载并编译规则集，可选执行 `select-exit.ps1` + `pin-exit.ps1`，并尝试添加防火墙规则（非管理员仅打印命令）。
+脚本随后自动完成：复制脚本到 `%APPDATA%\ur-lan-proxy` → 写入 `install.conf`、`api-key.txt`、`config.template.json` → 下载并编译规则集（约 1–2 分钟）→ 运行 `select-exit.ps1` + `pin-exit.ps1` 生成 `config.json` → 尝试添加防火墙规则（非管理员只打印管理员命令）。
 
-### 3.3 启动与开关
+看到 `=== 安装完成 ===` 且提示「配置 `config.json` 已生成」即安装成功。
+
+### 3.3 第三步：启动（以后每次需要时）
 
 cmd：
 
 ```bat
 "%APPDATA%\ur-lan-proxy\urproxy.cmd" on
-"%APPDATA%\ur-lan-proxy\urproxy.cmd" status
-"%APPDATA%\ur-lan-proxy\urproxy.cmd" off
-"%APPDATA%\ur-lan-proxy\urproxy.cmd" share on
-"%APPDATA%\ur-lan-proxy\urproxy.cmd" share off
 ```
 
 PowerShell（带引号的完整路径必须以 `&` 调用）：
 
 ```powershell
 & "$env:APPDATA\ur-lan-proxy\urproxy.cmd" on
+```
+
+首次启动会先询问代理模式，选 `1 = 本机服务端（local）`；之后直接启动 sing-box 并把 Windows 系统代理指向 `127.0.0.1:7890`。
+
+其他开关命令：
+
+cmd：
+
+```bat
+"%APPDATA%\ur-lan-proxy\urproxy.cmd" status
+"%APPDATA%\ur-lan-proxy\urproxy.cmd" off
+"%APPDATA%\ur-lan-proxy\urproxy.cmd" set
+"%APPDATA%\ur-lan-proxy\urproxy.cmd" share on
+"%APPDATA%\ur-lan-proxy\urproxy.cmd" share off
+```
+
+PowerShell：
+
+```powershell
 & "$env:APPDATA\ur-lan-proxy\urproxy.cmd" status
 & "$env:APPDATA\ur-lan-proxy\urproxy.cmd" off
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" set
 & "$env:APPDATA\ur-lan-proxy\urproxy.cmd" share on
 & "$env:APPDATA\ur-lan-proxy\urproxy.cmd" share off
 ```
 
 - 把 `%APPDATA%\ur-lan-proxy` 加入用户 `PATH` 后可直接敲 `urproxy`
 - 不注册开机自启 / Windows 服务 / 计划任务，需要时手动 `urproxy on`
-- 局域网共享需要管理员放行防火墙：
+
+### 3.4 第四步：局域网共享（可选）
+
+默认 `listen=0.0.0.0`，但还需管理员放行防火墙（非管理员安装时会打印等价命令）：
 
 ```powershell
 Remove-NetFirewallRule -DisplayName 'ur-lan-proxy' -ErrorAction SilentlyContinue
 New-NetFirewallRule -DisplayName 'ur-lan-proxy' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 7890 -RemoteAddress '<LAN-CIDR>'
 ```
 
-### 3.4 验证
+局域网设备的 HTTP/SOCKS 代理填 `<本机局域网IP>:<PORT>`（如 `192.168.3.47:7890`）。
+
+### 3.5 验证
 
 ```powershell
 & "$env:APPDATA\ur-lan-proxy\urproxy.cmd" status
@@ -126,7 +161,7 @@ curl.exe -s -x http://127.0.0.1:7890 https://myip.ipip.net
 curl.exe -s -x http://127.0.0.1:7890 https://api.bringyour.com/my-ip-info
 ```
 
-预期：`204`；CN IP 为直连出口；非 CN 为所选 URnetwork 出口。
+预期：`status` 显示 sing-box 运行中且端口可达；`204`；CN IP 为直连出口；非 CN 为所选 URnetwork 出口。
 
 ## 4. Ubuntu 部署
 
