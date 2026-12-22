@@ -146,7 +146,7 @@ if (-not $foundSb) { $foundSb = Resolve-UrSingBoxPath -InputPath 'sing-box.exe' 
 $defaultSbText = ''
 if ($foundSb) { $defaultSbText = $foundSb }
 while ($true) {
-    $sbInput = Read-WithDefault 'sing-box.exe 路径（可输入 sing-box 从 PATH 查找；需要 >= 1.14，推荐 1.14.x）' $defaultSbText
+    $sbInput = Read-WithDefault 'sing-box.exe 路径（可输入 sing-box 从 PATH 查找；建议 >= 1.14，推荐 1.14.x）' $defaultSbText
     $resolvedSb = Resolve-UrSingBoxPath -InputPath $sbInput
     if (-not $resolvedSb) {
         Write-Host "找不到可执行文件：$sbInput，请重新输入。"
@@ -154,25 +154,27 @@ while ($true) {
     }
     $ver = Get-UrSingBoxVersion -SingBox $resolvedSb
     if (-not $ver) {
-        Write-Host "无法执行或无法识别版本：$resolvedSb，请重新输入。"
-        continue
-    }
-    $verMatch = [regex]::Match($ver, '^(\d+)\.(\d+)')
-    if (-not $verMatch.Success) {
-        Write-Host "无法解析 sing-box 版本：$ver，请重新输入。"
-        continue
-    }
-    $verMajor = [int]$verMatch.Groups[1].Value
-    $verMinor = [int]$verMatch.Groups[2].Value
-    if ($verMajor -lt 1 -or ($verMajor -eq 1 -and $verMinor -lt 14)) {
-        Write-Host "检测到 sing-box 版本 $ver，需要 >= 1.14（推荐 1.14.x）；请重新输入。"
-        continue
-    }
-    if ($verMajor -ne 1 -or $verMinor -ne 14) {
-        Write-Host "提示：检测到 sing-box 版本 $ver，非 1.14.x（未经验证），继续使用。"
+        Write-Host "提示：无法执行或无法识别版本：$resolvedSb（继续使用，未经验证）。"
+    } else {
+        $verMatch = [regex]::Match($ver, '^(\d+)\.(\d+)')
+        if (-not $verMatch.Success) {
+            Write-Host "提示：无法解析 sing-box 版本：$ver（继续使用，未经验证）。"
+        } else {
+            $verMajor = [int]$verMatch.Groups[1].Value
+            $verMinor = [int]$verMatch.Groups[2].Value
+            if ($verMajor -lt 1 -or ($verMajor -eq 1 -and $verMinor -lt 14)) {
+                Write-Host "提示：检测到 sing-box 版本 $ver，低于 1.14（未经验证，继续使用）。"
+            } elseif ($verMajor -ne 1 -or $verMinor -ne 14) {
+                Write-Host "提示：检测到 sing-box 版本 $ver，非 1.14.x（未经验证，继续使用）。"
+            }
+        }
     }
     $singBox = $resolvedSb
-    Write-Host "使用 sing-box：$singBox（版本 $ver）"
+    if ($ver) {
+        Write-Host "使用 sing-box：$singBox（版本 $ver）"
+    } else {
+        Write-Host "使用 sing-box：$singBox"
+    }
     break
 }
 
