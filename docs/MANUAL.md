@@ -120,6 +120,8 @@ sudo bash gateway/uninstall-gateway.sh
 Windows 10/11 可用 PowerShell 5.1 直接运行服务端（不依赖 Python，不注册开机自启/服务/计划任务），
 数据目录为 `%APPDATA%\ur-lan-proxy`，开关配置在 `%APPDATA%\urproxy\config.json`。安装与完整说明见 `windows/README.md`。
 
+cmd：
+
 ```bat
 powershell -NoProfile -ExecutionPolicy Bypass -File windows\install.ps1
 urproxy set                 :: 1 = 本机服务端 local；2 = 远程客户端 remote
@@ -129,6 +131,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\upda
 powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\select-exit.ps1" -Countries JP,KR,TW,SG -Pace 13
 powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\pin-exit.ps1"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\auto-exit.ps1"
+```
+
+PowerShell（带引号的完整路径必须以 `&` 调用）：
+
+```powershell
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" set           # 1 = 本机服务端 local；2 = 远程客户端 remote
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" on            # off / status 同理
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" share on      # 仅 local：开启局域网共享
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" share off     # 仅 local：关闭局域网共享
+& "$env:APPDATA\ur-lan-proxy\update-rulesets.ps1"
+& "$env:APPDATA\ur-lan-proxy\select-exit.ps1" -Countries JP,KR,TW,SG -Pace 13
+& "$env:APPDATA\ur-lan-proxy\pin-exit.ps1"
+& "$env:APPDATA\ur-lan-proxy\auto-exit.ps1"
 ```
 
 - 防火墙规则名 `ur-lan-proxy`：管理员权限下安装或 `urproxy share on` 自动放行入站 TCP `<PORT>`（来源 `<LAN_CIDR>`）；非管理员按提示在管理员 PowerShell 执行等价命令。

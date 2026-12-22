@@ -74,7 +74,9 @@
 
 ## urproxy 命令
 
-`%APPDATA%\ur-lan-proxy` 加入用户 `PATH` 后可直接敲 `urproxy`；否则用完整路径（在 cmd 中）：
+`%APPDATA%\ur-lan-proxy` 加入用户 `PATH` 后可直接敲 `urproxy`；否则用完整路径。
+
+cmd：
 
 ```bat
 "%APPDATA%\ur-lan-proxy\urproxy.cmd" set
@@ -83,6 +85,17 @@
 "%APPDATA%\ur-lan-proxy\urproxy.cmd" off
 "%APPDATA%\ur-lan-proxy\urproxy.cmd" share on
 "%APPDATA%\ur-lan-proxy\urproxy.cmd" share off
+```
+
+PowerShell（带引号的完整路径必须以 `&` 调用，否则会报 `表达式或语句中包含意外的标记`）：
+
+```powershell
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" set
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" on
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" status
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" off
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" share on
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" share off
 ```
 
 | 命令 | 作用 |
@@ -184,8 +197,8 @@ urproxy status   查看系统代理、环境变量与服务器可达性
   给了 `-ProxyHost` 视为 remote 并保存。
 - 旧版 `%APPDATA%\urproxy\config.json`（只有 `host` / `port`、没有 `mode`）自动视为 `remote`，行为与旧版一致。
 - 首次运行 `urproxy on` 且没有配置时会提示选择模式与输入服务器信息；配置保存在 `%APPDATA%\urproxy\config.json`，下次直接生效。
-- PowerShell 里若提示找不到 `urproxy`，用 `.\urproxy.cmd on` 或 `.\urproxy.ps1 on`；直接运行 `.ps1` 被策略拦截时用：
-  ```bat
+- PowerShell 里若提示找不到 `urproxy`，用 `& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" on`（或 `.\urproxy.cmd on` / `.\urproxy.ps1 on`）；注意 PowerShell 中带引号的路径直接跟参数会报语法错误，必须在前面加 `&`；直接运行 `.ps1` 被策略拦截时用：
+  ```powershell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\urproxy.ps1 on
   ```
 - `urproxy share` 仅用于本机服务端（local）模式；remote 模式会提示不适用。

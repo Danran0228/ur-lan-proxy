@@ -284,6 +284,7 @@ if (Test-Path -LiteralPath (Join-Path $baseDir 'config.json')) {
 Write-Host '本机开关（可把数据目录加入用户 PATH 后直接用 urproxy，否则用完整路径）：'
 Write-Host "  `"$baseDir\urproxy.cmd`" on | off | status | set"
 Write-Host "  `"$baseDir\urproxy.cmd`" share on | off"
+Write-Host "  PowerShell: & `"$baseDir\urproxy.cmd`" on | off | status | set"
 Write-Host '  urproxy set 交互选择：1 = 本机服务端（local），2 = 远程客户端（remote）'
 Write-Host "更新规则集：powershell -NoProfile -ExecutionPolicy Bypass -File `"$baseDir\update-rulesets.ps1`""
 Write-Host ('探测（默认 dry-run）：powershell -NoProfile -ExecutionPolicy Bypass -File "' + $baseDir + '\auto-exit.ps1"')

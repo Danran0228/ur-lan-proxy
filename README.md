@@ -115,7 +115,9 @@ windows\install.cmd
 - 防火墙：管理员权限下自动添加仅放行 `<LAN-CIDR>` 的入站规则 `ur-lan-proxy`；非管理员会打印等价的管理员命令；
 - **不注册任何开机自启 / Windows 服务 / 计划任务**，需要时手动 `urproxy on`。
 
-之后（把 `%APPDATA%\ur-lan-proxy` 加入用户 `PATH` 后可直接敲 `urproxy`；否则用完整路径）：
+之后（把 `%APPDATA%\ur-lan-proxy` 加入用户 `PATH` 后可直接敲 `urproxy`；否则用完整路径）。
+
+cmd：
 
 ```bat
 urproxy on            :: 启动本机 sing-box 并把 Windows 系统代理指到 127.0.0.1:<PORT>
@@ -123,6 +125,17 @@ urproxy off           :: 关闭系统代理并停止本机 sing-box
 urproxy status        :: 查看模式、进程、端口、系统代理状态
 urproxy set           :: 1 = 本机服务端 local（默认）；2 = 远程客户端 remote
 urproxy share on|off  :: 仅 local：开启/关闭局域网共享（listen 0.0.0.0 / 127.0.0.1 + 防火墙）
+```
+
+PowerShell（完整路径必须以 `&` 调用；不要照搬 cmd 的 `"path" 参数` 写法）：
+
+```powershell
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" on            # 启动本机 sing-box 并把 Windows 系统代理指到 127.0.0.1:<PORT>
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" off           # 关闭系统代理并停止本机 sing-box
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" status        # 查看模式、进程、端口、系统代理状态
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" set           # 1 = 本机服务端 local（默认）；2 = 远程客户端 remote
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" share on      # 仅 local：开启局域网共享（listen 0.0.0.0 + 防火墙）
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" share off     # 仅 local：关闭局域网共享（listen 127.0.0.1 + 防火墙）
 ```
 
 规则集更新、出口优选、探测（无计划任务，按需手动运行）：
@@ -138,12 +151,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\auto
 
 ## Windows 远程客户端
 
-不运行本地服务端，仅把 Windows 系统代理指向另一台运行 ur-lan-proxy 的服务器（Ubuntu 或 Windows 独立版均可）：
+不运行本地服务端，仅把 Windows 系统代理指向另一台运行 ur-lan-proxy 的服务器（Ubuntu 或 Windows 独立版均可）。
+
+cmd：
 
 ```bat
 urproxy set                           :: 选 2 = 远程客户端，按提示输入服务器 IP 与端口
 urproxy set -ProxyHost 192.168.1.10 -ProxyPort 7890
 urproxy on | off | status
+```
+
+PowerShell：
+
+```powershell
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" set           # 选 2 = 远程客户端，按提示输入服务器 IP 与端口
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" set -ProxyHost 192.168.1.10 -ProxyPort 7890
+& "$env:APPDATA\ur-lan-proxy\urproxy.cmd" on            # off / status 同理
 ```
 
 旧版仅含 `{host, port}` 的 `%APPDATA%\urproxy\config.json` 会自动按 remote 模式读取。
