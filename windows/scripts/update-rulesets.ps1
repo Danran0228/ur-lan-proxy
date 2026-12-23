@@ -1,6 +1,6 @@
 ﻿# update-rulesets.ps1 — 更新 Windows 版 ur-lan-proxy 的 CN 分流规则集
 # 移植 scripts/update-rulesets.sh：下载 SagerNet release 数据库 → sha256 校验 →
-# sing-box 导出 → rule-set 编译 → 替换（失败回滚）→ config.json check → 若本机 sing-box 在跑则重启。
+# sing-box 导出 → 编译官方规则集并校验 custom-cn 源文件 → 替换（失败回滚）→ config.json check → 若本机 sing-box 在跑则重启。
 # 用法: powershell -NoProfile -ExecutionPolicy Bypass -File update-rulesets.ps1
 [CmdletBinding()]
 param()
@@ -14,7 +14,6 @@ $RsDir = Join-Path $BaseDir 'rule-sets'
 $LogFile = Join-Path $BaseDir 'update-rulesets.log'
 $workDir = $null
 $script:RestartOnRollback = $false
-$script:CustomCompiled = $false
 $CurlExe = Get-UrCurlPath
 
 function Write-Log {
@@ -100,13 +99,6 @@ function Invoke-Rollback {
         Remove-Item -LiteralPath $script:RsSite -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $script:RsIp -Force -ErrorAction SilentlyContinue
     }
-    if ($script:CustomCompiled) {
-        if ($script:HaveOldCustom) {
-            Copy-Item -LiteralPath $script:OldCustom -Destination $script:RsCustom -Force
-        } else {
-            Remove-Item -LiteralPath $script:RsCustom -Force -ErrorAction SilentlyContinue
-        }
-    }
     if ($script:HaveOld) {
         Write-Log "FAIL $Reason; rolled back"
     } else {
@@ -143,6 +135,14 @@ try {
         Write-Log 'custom-cn.json not found; created default empty rule-set'
     }
 
+    # 自定义规则集使用 source 模式：更新官方规则集前先校验源文件合法性；编译输出仅用于校验并丢弃
+    $checkSrs = Join-Path $workDir 'custom-cn-check.srs'
+    $customRes = Invoke-ProcessCapture -FilePath $SingBox -Arguments @('rule-set', 'compile', $customSrc, '-o', $checkSrs) -TimeoutSeconds 180
+    if ($customRes.ExitCode -ne 0) {
+        Write-Log 'FAIL custom-cn source invalid (kept old)'
+        exit 1
+    }
+
     Write-Host '--- 下载并编译 geosite-cn ...'
     try {
         $gs = Build-RuleSet -Repo 'sing-geosite' -Asset 'geosite-cn.db' -Category 'geolocation-cn' -Kind 'geosite' -OutName 'geosite-cn'
@@ -160,17 +160,6 @@ try {
 
     $script:RsSite = Join-Path $RsDir 'geosite-cn.srs'
     $script:RsIp = Join-Path $RsDir 'geoip-cn.srs'
-    $script:RsCustom = Join-Path $RsDir 'custom-cn.srs'
-
-    # 自定义规则集：编译失败只记录并保留旧 custom-cn.srs，不中断官方规则集更新
-    $customBuilt = Join-Path $workDir 'custom-cn.srs'
-    $script:CustomCompiled = $false
-    $customRes = Invoke-ProcessCapture -FilePath $SingBox -Arguments @('rule-set', 'compile', $customSrc, '-o', $customBuilt) -TimeoutSeconds 180
-    if ($customRes.ExitCode -eq 0 -and (Test-Path -LiteralPath $customBuilt) -and (Get-Item -LiteralPath $customBuilt).Length -gt 0) {
-        $script:CustomCompiled = $true
-    } else {
-        Write-Log 'FAIL custom-cn compile (kept old)'
-    }
 
     $script:HaveOld = $false
     if ((Test-Path -LiteralPath $script:RsSite) -and (Test-Path -LiteralPath $script:RsIp)) {
@@ -181,17 +170,8 @@ try {
         Copy-Item -LiteralPath $script:RsIp -Destination $script:OldGp -Force
     }
 
-    $script:HaveOldCustom = (Test-Path -LiteralPath $script:RsCustom)
-    if ($script:HaveOldCustom) {
-        $script:OldCustom = Join-Path $workDir 'old-custom-cn.srs'
-        Copy-Item -LiteralPath $script:RsCustom -Destination $script:OldCustom -Force
-    }
-
     Copy-Item -LiteralPath $gs -Destination $script:RsSite -Force
     Copy-Item -LiteralPath $gp -Destination $script:RsIp -Force
-    if ($script:CustomCompiled) {
-        Copy-Item -LiteralPath $customBuilt -Destination $script:RsCustom -Force
-    }
 
     $script:Port = 7890
     $confPort = 0
@@ -219,11 +199,7 @@ try {
         $script:RestartOnRollback = $false
     }
 
-    $customLog = 'custom-cn=kept-old'
-    if ($script:CustomCompiled) {
-        $customLog = 'custom-cn=' + (Get-Item -LiteralPath $script:RsCustom).Length
-    }
-    Write-Log ("OK geosite-cn=" + (Get-Item -LiteralPath $script:RsSite).Length + " geoip-cn=" + (Get-Item -LiteralPath $script:RsIp).Length + " " + $customLog)
+    Write-Log ("OK geosite-cn=" + (Get-Item -LiteralPath $script:RsSite).Length + " geoip-cn=" + (Get-Item -LiteralPath $script:RsIp).Length + " custom-cn=source")
 } catch {
     Write-Log ("FAIL " + $_.Exception.Message)
     exit 1

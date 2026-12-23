@@ -156,7 +156,7 @@ EOF
 fi
 
 # ---------- 4. 规则集（首次安装） ----------
-if [ ! -s "$BASE/rule-sets/geosite-cn.srs" ] || [ ! -s "$BASE/rule-sets/geoip-cn.srs" ] || [ ! -s "$BASE/rule-sets/custom-cn.srs" ]; then
+if [ ! -s "$BASE/rule-sets/geosite-cn.srs" ] || [ ! -s "$BASE/rule-sets/geoip-cn.srs" ] || [ ! -s "$BASE/rule-sets/custom-cn.json" ]; then
   say '首次安装：下载并编译 CN 分流规则集（需要访问 GitHub API/镜像，可能要 1-2 分钟）...'
   "$BASE/update-rulesets.sh" || say "警告：规则集下载失败，可稍后手动运行 $BASE/update-rulesets.sh"
 fi

@@ -153,7 +153,7 @@ PowerShell（带引号的完整路径必须以 `&` 调用）：
 
 ## 10. 自定义分流规则集 custom-cn
 
-`geosite-cn` / `geoip-cn` 之外，可用自定义规则集补漏网域名/IP，默认空集合；由规则集更新脚本编译为 `custom-cn.srs`，并在 `config.json` 中走 `direct`（不覆盖官方规则集）。
+`geosite-cn` / `geoip-cn` 之外，可用自定义规则集补漏网域名/IP，默认空集合；`config.json` 以 source 模式直接引用可编辑的 `custom-cn.json`（无需编译），并在路由中走 `direct`（不覆盖官方规则集）。
 
 - 源文件：`~/.config/ur-lan-proxy/rule-sets/custom-cn.json`（首次安装/首次更新时自动创建，不会覆盖已编辑内容）。格式示例（`domain` / `domain_suffix` / `ip_cidr` 分别放在不同的 rule 对象里，不要混用）：
   ```json
@@ -166,24 +166,23 @@ PowerShell（带引号的完整路径必须以 `&` 调用）：
     ]
   }
   ```
-- 修改后重编译并生效：
+- 修改后校验并生效（source 模式无需编译）：
   ```bash
-  /usr/bin/sing-box rule-set compile ~/.config/ur-lan-proxy/rule-sets/custom-cn.json -o ~/.config/ur-lan-proxy/rule-sets/custom-cn.srs
-  sing-box check -c ~/.config/ur-lan-proxy/config.json
+  /usr/bin/sing-box check -c ~/.config/ur-lan-proxy/config.json
   systemctl --user restart ur-lan-proxy.service
   ```
-  或直接运行 `update-rulesets.sh`（会顺带重编译 `custom-cn`；不覆盖自定义源文件，编译失败保留旧 `.srs`，不中断官方规则集更新）。
-- 已有安装升级：`config.json` / `config.template.json` 的 `route.rule_set` 与 `route.rules` 需在 `geoip-cn` 之后补上 `custom-cn` 条目（`<BASE>` 为数据目录实际路径），然后运行一次 `update-rulesets.sh` 生成 `custom-cn.srs`：
-  `route.rule_set` 追加：
+  仅修改 `custom-cn.json` 时配置内容未变，校验通过后直接重启服务即可；使用 `urpro` 的机器可运行 `urpro apply` 重新渲染配置并校验/重启。
+- 已有安装升级：将 `config.json` / `config.template.json` 中的 `custom-cn` 规则集从 binary 模式改为 source 模式（`<BASE>` 为数据目录实际路径），并保留 `route.rules` 中的 `custom-cn` 条目（缺少时在 `geoip-cn` 之后补上），然后校验并重启：
+  `route.rule_set` 改为：
   ```json
   {
     "type": "local",
     "tag": "custom-cn",
-    "format": "binary",
-    "path": "<BASE>/rule-sets/custom-cn.srs"
+    "format": "source",
+    "path": "<BASE>/rule-sets/custom-cn.json"
   }
   ```
-  `route.rules` 追加：
+  `route.rules` 保留/追加：
   ```json
   {
     "rule_set": "custom-cn",
@@ -191,6 +190,6 @@ PowerShell（带引号的完整路径必须以 `&` 调用）：
     "outbound": "direct"
   }
   ```
-  `outbound` 建议只用 `direct`（自定义集合用于补直连，避免写不可移植的出站 tag）。
-- 每日自动更新脚本不会覆盖自定义源文件；`custom-cn` 编译失败时保留旧 `custom-cn.srs` 并继续更新官方规则集。
-- 可选网关模式：重新运行 `gateway/install-gateway.sh` 会同步 `custom-cn.srs`。
+  `outbound` 建议只用 `direct`（自定义集合用于补直连，避免写不可移植的出站 tag）。旧安装遗留的 `custom-cn.srs` 可保留也可删除（source 模式下不再使用）。
+- 每日自动更新脚本仍会更新官方 `geosite-cn.srs` / `geoip-cn.srs`：不会覆盖自定义源文件，源文件不存在时创建默认空集合；替换官方规则集前会先校验 `custom-cn.json`，非法时记录 `FAIL custom-cn source invalid (kept old)` 并报错退出，已安装的官方规则集保持不变。
+- 可选网关模式：重新运行 `gateway/install-gateway.sh` 会把 proxy home 的 `rule-sets/custom-cn.json` 同步到 `/etc/ur-gateway/rule-sets/custom-cn.json`（必要时创建默认空源文件）。

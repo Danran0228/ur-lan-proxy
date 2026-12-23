@@ -107,8 +107,8 @@
       {
         "type": "local",
         "tag": "custom-cn",
-        "format": "binary",
-        "path": "/etc/ur-gateway/rule-sets/custom-cn.srs"
+        "format": "source",
+        "path": "/etc/ur-gateway/rule-sets/custom-cn.json"
       }
     ]
   }

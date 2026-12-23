@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 更新 ur-lan-proxy 使用的 CN 分流规则集（geosite-cn.srs / geoip-cn.srs）与自定义规则集 custom-cn.srs。
+# 更新 ur-lan-proxy 使用的 CN 分流规则集（geosite-cn.srs / geoip-cn.srs），并校验自定义规则集 custom-cn.json。
 # 通过镜像下载 SagerNet release 数据库，校验 sha256，用 sing-box 导出并编译，
 # 校验配置（失败回滚）后重启服务。首次安装时（还没有 config.json）只写入规则集。
 set -euo pipefail
@@ -62,17 +62,14 @@ EOF
   log "custom-cn.json not found; created default empty rule-set"
 fi
 
+# 自定义规则集使用 source 模式：更新官方规则集前先校验源文件合法性；编译输出仅用于校验并丢弃
+if ! "$SING_BOX" rule-set compile "$CUSTOM_SRC" -o "$WORK/custom-cn-check.srs" >/dev/null 2>&1; then
+  log "FAIL custom-cn source invalid (kept old)"
+  exit 1
+fi
+
 GS=$(build_rule_set sing-geosite geosite-cn.db geolocation-cn geosite geosite-cn) || { log "FAIL geosite-cn update (kept old)"; exit 1; }
 GP=$(build_rule_set sing-geoip geoip-cn.db cn geoip geoip-cn) || { log "FAIL geoip-cn update (kept old)"; exit 1; }
-
-# 自定义规则集：编译失败只记录并保留旧 custom-cn.srs，不中断官方规则集更新
-CUSTOM_SRS="$RS/custom-cn.srs"
-CUSTOM_COMPILED=0
-if "$SING_BOX" rule-set compile "$CUSTOM_SRC" -o "$WORK/custom-cn.srs" >/dev/null 2>&1 && [ -s "$WORK/custom-cn.srs" ]; then
-  CUSTOM_COMPILED=1
-else
-  log "FAIL custom-cn compile (kept old)"
-fi
 
 HAVE_OLD=1
 if [ ! -f "$RS/geosite-cn.srs" ] || [ ! -f "$RS/geoip-cn.srs" ]; then HAVE_OLD=0; fi
@@ -81,18 +78,9 @@ if [ "$HAVE_OLD" = 1 ]; then
   cp -a "$RS/geoip-cn.srs" "$WORK/old-geoip-cn.srs"
 fi
 
-HAVE_OLD_CUSTOM=0
-if [ -f "$CUSTOM_SRS" ]; then
-  HAVE_OLD_CUSTOM=1
-  cp -a "$CUSTOM_SRS" "$WORK/old-custom-cn.srs"
-fi
-
-# 替换；有配置时校验并在失败时回滚（含 custom-cn）
+# 替换；有配置时校验并在失败时回滚（仅官方规则集）
 install -m 644 "$GS" "$RS/geosite-cn.srs"
 install -m 644 "$GP" "$RS/geoip-cn.srs"
-if [ "$CUSTOM_COMPILED" = 1 ]; then
-  install -m 644 "$WORK/custom-cn.srs" "$CUSTOM_SRS"
-fi
 
 rollback() {
   if [ "$HAVE_OLD" = 1 ]; then
@@ -100,13 +88,6 @@ rollback() {
     install -m 644 "$WORK/old-geoip-cn.srs" "$RS/geoip-cn.srs"
   else
     rm -f "$RS/geosite-cn.srs" "$RS/geoip-cn.srs"
-  fi
-  if [ "$CUSTOM_COMPILED" = 1 ]; then
-    if [ "$HAVE_OLD_CUSTOM" = 1 ]; then
-      install -m 644 "$WORK/old-custom-cn.srs" "$CUSTOM_SRS"
-    else
-      rm -f "$CUSTOM_SRS"
-    fi
   fi
   if [ "$HAVE_OLD" = 1 ]; then
     log "FAIL $1; rolled back"
@@ -124,8 +105,4 @@ if [ -f "$BASE/config.json" ]; then
   fi
 fi
 
-CUSTOM_LOG="custom-cn=kept-old"
-if [ "$CUSTOM_COMPILED" = 1 ]; then
-  CUSTOM_LOG="custom-cn=$(stat -c %s "$CUSTOM_SRS")"
-fi
-log "OK geosite-cn=$(stat -c %s "$RS/geosite-cn.srs") geoip-cn=$(stat -c %s "$RS/geoip-cn.srs") $CUSTOM_LOG"
+log "OK geosite-cn=$(stat -c %s "$RS/geosite-cn.srs") geoip-cn=$(stat -c %s "$RS/geoip-cn.srs") custom-cn=source"

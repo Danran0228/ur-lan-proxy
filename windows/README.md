@@ -14,7 +14,7 @@
 | `install.ps1` / `install.cmd` | 交互式安装 Windows 独立服务端 |
 | `urproxy.ps1` / `urproxy.cmd` | 统一开关：`on` / `off` / `status` / `set` / `share on|off` |
 | `scripts/common.ps1` | 公共函数（安装时复制到数据目录，供其它脚本使用） |
-| `scripts/update-rulesets.ps1` | 下载、校验、编译 CN 分流规则集并替换/重启 |
+| `scripts/update-rulesets.ps1` | 下载、校验、编译官方 CN 分流规则集并替换/重启，同时校验 custom-cn 源文件 |
 | `scripts/select-exit.ps1` | 候选 provider 测速优选 → `select-results.json` |
 | `scripts/pin-exit.ps1` | 钉住选定 provider → `config.json` / `url.txt` / `selected-exit.json` |
 | `scripts/auto-exit.ps1` | 出口健康探测/自动切换逻辑（默认 dry-run） |
@@ -68,7 +68,7 @@
 | `install.conf` | 安装参数 |
 | `api-key.txt` / `url.txt` | 凭据，视同密码，不要外发 |
 | `selected-exit.json` / `select-results.json` | 当前钉住的出口与优选结果 |
-| `rule-sets\geosite-cn.srs` / `geoip-cn.srs` / `custom-cn.srs` | CN 分流规则集与自定义规则集（`custom-cn.json` 为可编辑源文件） |
+| `rule-sets\geosite-cn.srs` / `geoip-cn.srs` / `custom-cn.json` | CN 分流规则集与自定义规则集（`custom-cn.json` 为 source 模式的可编辑源文件，无需编译） |
 | `sing-box.log` / `sing-box.pid` | 本机 sing-box 日志与进程号（由 `urproxy on` 维护） |
 | `update-rulesets.log` / `auto-exit.log` / `auto-exit-state.json` | 规则集与探测日志/状态 |
 
@@ -120,13 +120,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\upda
 
 - 通过 GitHub API 取 SagerNet `sing-geosite` / `sing-geoip` latest tag；下载 `geosite-cn.db`、`geoip-cn.db` 及各自 `.sha256sum`（优先 `ghproxy.net`、`gh-proxy.com` 镜像，最后直连）。
 - `Get-FileHash` 校验 sha256；用 `sing-box geosite/geoip ... export` 导出 JSON，再 `sing-box rule-set compile` 编译；替换 `rule-sets\geosite-cn.srs` / `geoip-cn.srs`，失败自动回滚旧文件。
-- 同时会把 `rule-sets\custom-cn.json` 编译为 `custom-cn.srs`（源文件不存在时创建默认空集合，不覆盖已有文件；编译失败保留旧 `.srs` 并继续更新官方规则集）。
-- 有 `config.json` 时运行 `sing-box check`，失败回滚（含 custom-cn）；若本机 sing-box 正在运行（同一 `sing-box.pid` 协议）则重启生效。
+- 同时确保 `rule-sets\custom-cn.json` 存在（源文件不存在时创建默认空集合，不覆盖已有文件）；替换官方规则集前先用 `sing-box rule-set compile` 校验源文件合法性（仅校验，不产出/替换 `.srs`）。校验失败时记录 `FAIL custom-cn source invalid (kept old)` 并以非零退出，已安装的官方规则集保持不变。
+- 有 `config.json` 时运行 `sing-box check`，失败仅回滚官方 `geosite-cn.srs` / `geoip-cn.srs`（自定义源文件保留）；若本机 sing-box 正在运行（同一 `sing-box.pid` 协议）则重启生效。
 - 结果写入 `update-rulesets.log`。**不安装定时任务**，需要更新时手动运行（或自行决定是否另行调度）。
 
 ### 自定义分流规则集 custom-cn
 
-在 `geosite-cn` / `geoip-cn` 之外，可编辑 `%APPDATA%\ur-lan-proxy\rule-sets\custom-cn.json` 补充漏网域名/IP（默认空集合）；配置中的 `custom-cn` 规则集同样走 `direct`。
+在 `geosite-cn` / `geoip-cn` 之外，可编辑 `%APPDATA%\ur-lan-proxy\rule-sets\custom-cn.json` 补充漏网域名/IP（默认空集合）；配置以 source 模式直接引用 `custom-cn.json`（无需编译），`custom-cn` 规则集同样走 `direct`。
 
 格式示例（`domain` / `domain_suffix` / `ip_cidr` 分别放在不同的 rule 对象里，不要混用）：
 
@@ -141,31 +141,30 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\upda
 }
 ```
 
-修改后重编译并校验（`sing-box.exe` 可用安装时的路径或加入 PATH）：
+修改后校验并重启（source 模式无需编译；`sing-box.exe` 可用安装时的路径或加入 PATH）：
 
 ```bat
-sing-box.exe rule-set compile "%APPDATA%\ur-lan-proxy\rule-sets\custom-cn.json" -o "%APPDATA%\ur-lan-proxy\rule-sets\custom-cn.srs"
 sing-box.exe check -c "%APPDATA%\ur-lan-proxy\config.json"
 "%APPDATA%\ur-lan-proxy\urproxy.cmd" off
 "%APPDATA%\ur-lan-proxy\urproxy.cmd" on
 ```
 
-也可直接运行 `update-rulesets.ps1`（会顺带重编译 `custom-cn`；不覆盖自定义源文件，编译失败保留旧 `.srs` 并继续更新官方规则集）。
+`update-rulesets.ps1` 仍负责更新官方规则集：不覆盖自定义源文件，源文件不存在时创建默认空集合；替换官方规则集前先校验 `custom-cn.json`，非法时记录 `FAIL custom-cn source invalid (kept old)` 并退出，已安装的官方规则集保持不变。
 
-已有安装升级：`config.json` / `config.template.json` 的 `route.rule_set` 与 `route.rules` 需在 `geoip-cn` 之后补上 `custom-cn` 条目（`<数据目录>` 通常为 `C:/Users/<你>/AppData/Roaming/ur-lan-proxy`，JSON 路径用正斜杠）：
+已有安装升级：将 `config.json` / `config.template.json` 中的 `custom-cn` 规则集从 binary 模式改为 source 模式，并保留 `route.rules` 中的 `custom-cn` 条目（缺少时在 `geoip-cn` 之后补上）；`<数据目录>` 通常为 `C:/Users/<你>/AppData/Roaming/ur-lan-proxy`，JSON 路径用正斜杠：
 
-`route.rule_set` 追加：
+`route.rule_set` 改为：
 
 ```json
 {
   "type": "local",
   "tag": "custom-cn",
-  "format": "binary",
-  "path": "<数据目录>/rule-sets/custom-cn.srs"
+  "format": "source",
+  "path": "<数据目录>/rule-sets/custom-cn.json"
 }
 ```
 
-`route.rules` 追加：
+`route.rules` 保留/追加：
 
 ```json
 {
@@ -175,7 +174,7 @@ sing-box.exe check -c "%APPDATA%\ur-lan-proxy\config.json"
 }
 ```
 
-`outbound` 建议只用 `direct`（自定义集合用于补直连，避免写不可移植的出站 tag）。补条目后运行一次 `update-rulesets.ps1` 生成 `custom-cn.srs`。
+`outbound` 建议只用 `direct`（自定义集合用于补直连，避免写不可移植的出站 tag）。旧安装遗留的 `custom-cn.srs` 可保留也可删除（source 模式下不再使用）。按上面的 `sing-box.exe check` 校验后执行 `urproxy.cmd off` / `urproxy.cmd on` 重启生效。
 
 ## 优选与钉住出口
 

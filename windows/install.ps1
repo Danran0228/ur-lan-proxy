@@ -254,7 +254,7 @@ if ($apiKey) {
 # ---------- 3. 首次规则集 ----------
 $rsSite = Join-Path $ruleSetsDir 'geosite-cn.srs'
 $rsIp = Join-Path $ruleSetsDir 'geoip-cn.srs'
-$rsCustom = Join-Path $ruleSetsDir 'custom-cn.srs'
+$rsCustom = Join-Path $ruleSetsDir 'custom-cn.json'
 $needRules = $false
 if (-not (Test-Path -LiteralPath $rsSite) -or (Get-Item -LiteralPath $rsSite).Length -eq 0) { $needRules = $true }
 if (-not (Test-Path -LiteralPath $rsIp) -or (Get-Item -LiteralPath $rsIp).Length -eq 0) { $needRules = $true }

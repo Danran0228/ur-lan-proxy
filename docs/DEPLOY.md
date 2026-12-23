@@ -214,7 +214,7 @@ curl -x http://127.0.0.1:<PORT> -s -o /dev/null -w '%{http_code}\n' https://cp.c
   - Windows：`powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\update-rulesets.ps1"`
   - Ubuntu：`~/.config/ur-lan-proxy/update-rulesets.sh`
 - 出口健康探测默认 dry-run，日志 `auto-exit.log`；真正切换需 `--apply` / `-Apply`
-- 自定义规则集：`rule-sets/custom-cn.json`（默认空集合，首次安装/更新自动创建；规则集更新脚本一并编译 `custom-cn.srs`，详见 [`MANUAL.md`](MANUAL.md)）
+- 自定义规则集：`rule-sets/custom-cn.json`（默认空集合，首次安装/更新自动创建；config 以 source 模式直接引用，改完无需编译；规则集更新脚本会校验源文件，非法时保留旧官方规则集并报错；详见 [`MANUAL.md`](MANUAL.md)）
 - 卸载：
   - Windows：`urproxy off` 后删除 `%APPDATA%\ur-lan-proxy` 与 `%APPDATA%\urproxy`，删除防火墙规则 `ur-lan-proxy`
   - Ubuntu：`./uninstall.sh`（加 `--purge` 删除配置目录）

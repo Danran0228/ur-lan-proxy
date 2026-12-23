@@ -45,8 +45,8 @@
       {
         "type": "local",
         "tag": "custom-cn",
-        "format": "binary",
-        "path": "__BASE__/rule-sets/custom-cn.srs"
+        "format": "source",
+        "path": "__BASE__/rule-sets/custom-cn.json"
       }
     ],
     "rules": [
