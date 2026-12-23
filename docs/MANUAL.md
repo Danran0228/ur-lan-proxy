@@ -62,7 +62,7 @@ tail -20 ~/.config/ur-lan-proxy/auto-exit.log
    ```bash
    python3 ~/.config/ur-lan-proxy/select-exit.py --countries JP,KR,TW,SG --pace 13
    ```
-   结果写入 `select-results.json`。
+   结果写入 `select-results.json`。候选请求按 IPv4 能力筛选（`ip_family=v4-capable`）、优先官方 tier 较低的 provider；测速结束会打印账号当日流量余额。
 2. 钉住最佳候选（或指定 `--provider-id <provider_client_id>`）：
    ```bash
    python3 ~/.config/ur-lan-proxy/pin-exit.py

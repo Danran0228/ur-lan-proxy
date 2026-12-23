@@ -132,6 +132,26 @@ function Remove-UrClient {
     return $false
 }
 
+function Get-BalanceLine {
+    try {
+        $r = Invoke-UrApi -Path '/subscription/balance' -Method 'GET' -BaseDir $BaseDir
+        if (-not ($r -is [System.Collections.IDictionary])) { return 'balance: unknown' }
+        if ($r['_http'] -or $r['_error'] -or $r['error']) { return 'balance: unknown' }
+        $start = Get-UrValue -Object $r -Key 'start_balance_byte_count'
+        $rem = Get-UrValue -Object $r -Key 'balance_byte_count'
+        if ($null -eq $start -or $null -eq $rem) { return 'balance: unknown' }
+        $startGib = [double]$start / [Math]::Pow(1024, 3)
+        $remGib = [double]$rem / [Math]::Pow(1024, 3)
+        $label = Get-UrValue -Object $r -Key 'plan_label'
+        if (-not $label) { $label = 'Unknown' }
+        $remText = $remGib.ToString('F2', $Culture)
+        $startText = $startGib.ToString('F2', $Culture)
+        return ('balance: ' + $remText + ' / ' + $startText + ' GiB left (' + [string]$label + ')')
+    } catch {
+        return 'balance: unknown'
+    }
+}
+
 function Get-CountryLocations {
     $r = Invoke-UrApi -Path '/network/provider-locations' -Method 'GET' -BaseDir $BaseDir
     $out = @{}
@@ -212,6 +232,7 @@ foreach ($cc in $countryCodes) {
         specs = @(@{ location_id = $locs[$cc] })
         count = 30
         rank_mode = 'quality'
+        ip_family = 'v4-capable'
     }
     $r = Invoke-UrApi -Path '/network/find-providers2' -Body $body -Method 'POST' -BaseDir $BaseDir
     $provs = @()
@@ -219,6 +240,12 @@ foreach ($cc in $countryCodes) {
         if ($null -ne $r['providers']) { $provs = @($r['providers']) }
     }
     $sorted = @($provs | Where-Object { $null -ne $_ } | Sort-Object @{
+            Expression = {
+                $t = Get-UrValue -Object $_ -Key 'tier'
+                if ($null -ne $t) { return [double]$t } else { return 0.0 }
+            }
+            Ascending = $true
+        }, @{
             Expression = {
                 $v = Get-UrValue -Object $_ -Key 'estimated_bytes_per_second'
                 if ($null -ne $v) { return [double]$v } else { return 0.0 }
@@ -237,6 +264,7 @@ foreach ($cc in $countryCodes) {
     }
 }
 Write-Host ("candidates: {0}" -f $cands.Count)
+Write-Host (Get-BalanceLine)
 
 # 免费档每账号只允许 1 个 active proxy：测速前先移除现有 client 腾出名额
 # （否则 auth-client 会报 client_limit_exceeded，全部候选 CREATE-FAIL）

@@ -53,6 +53,23 @@ def remove_client(cid):
         time.sleep(2)
     return False
 
+def balance():
+    """Return today's traffic balance display line; never raises."""
+    try:
+        r = api('/subscription/balance', None, 'GET')
+        if not isinstance(r, dict) or r.get('_http') or r.get('_error') or r.get('error'):
+            return 'balance: unknown'
+        start = r.get('start_balance_byte_count')
+        rem = r.get('balance_byte_count')
+        if start is None or rem is None:
+            return 'balance: unknown'
+        start_gib = float(start) / (1024 ** 3)
+        rem_gib = float(rem) / (1024 ** 3)
+        label = r.get('plan_label') or 'Unknown'
+        return f'balance: {rem_gib:.2f} / {start_gib:.2f} GiB left ({label})'
+    except Exception:
+        return 'balance: unknown'
+
 def curl(url, target, max_time, extra=()):
     cmd = ['curl', '-4', '-sS', '-m', str(max_time), '-x', url,
            '-w', '\n__STATS__ %{http_code} %{time_total} %{size_download} %{speed_download}']
@@ -122,13 +139,16 @@ def main():
         sys.exit(f'no location id for: {",".join(missing)}; available: {",".join(sorted(locs))}')
     cands = []
     for cc in countries:
-        r = api('/network/find-providers2', {'specs': [{'location_id': locs[cc]}], 'count': 30, 'rank_mode': 'quality'})
+        r = api('/network/find-providers2', {'specs': [{'location_id': locs[cc]}], 'count': 30,
+                                             'rank_mode': 'quality', 'ip_family': 'v4-capable'})
         provs = r.get('providers') or []
-        provs.sort(key=lambda p: -(p.get('estimated_bytes_per_second') or 0))
+        provs.sort(key=lambda p: (0 if p.get('tier') is None else p.get('tier'),
+                                  -(p.get('estimated_bytes_per_second') or 0)))
         for p in provs[:args.top_per_country]:
             cands.append({'country': cc, 'client_id': p['client_id'], 'tier': p.get('tier'),
                           'est_bps': p.get('estimated_bytes_per_second')})
     print(f'candidates: {len(cands)}', flush=True)
+    print(balance(), flush=True)
 
     # 免费档每账号只允许 1 个 active proxy：测速前先移除现有 client 腾出名额
     # （否则 auth-client 会报 client_limit_exceeded，全部候选 CREATE-FAIL）

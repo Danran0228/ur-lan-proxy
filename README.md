@@ -32,7 +32,7 @@
 
 - **一个端口同时支持 HTTP / SOCKS**：sing-box `mixed` 入站，局域网设备手动填 `<服务器IP>:<PORT>` 即可（无认证）。
 - **CN 直连分流**：私有 IP、`100.64.0.0/10`、`geosite-cn`、`geoip-cn` 走直连，不消耗 URnetwork 流量；其余走非 CN 出口。
-- **固定出口**：通过 URnetwork API 钉住一个 provider，不随默认出口轮换；`select-exit` 可对候选测速优选，`pin-exit` 写入配置。
+- **固定出口**：通过 URnetwork API 钉住一个 provider，不随默认出口轮换；`select-exit` 可对候选测速优选（按 IPv4 能力筛选、优先官方 tier 较低者，并打印账号当日流量余额），`pin-exit` 写入配置。
 - **规则集每日更新**（Ubuntu 定时器；Windows 手动运行）：下载 SagerNet 规则库，校验 sha256、编译 `.srs`，失败自动回滚。
 - **出口健康探测**：`auto-exit` 按阈值判断是否切换，**默认 dry-run**；`--apply`/`-Apply` 需手动开启。
 - **本机开关 `urproxy`**：Ubuntu（终端环境变量 + GNOME 系统代理）；Windows（系统代理 + 用户环境变量），支持本机服务端与远程客户端两种模式。
