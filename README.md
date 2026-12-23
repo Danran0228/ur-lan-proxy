@@ -31,7 +31,8 @@
 ## 特性
 
 - **一个端口同时支持 HTTP / SOCKS**：sing-box `mixed` 入站，局域网设备手动填 `<服务器IP>:<PORT>` 即可（无认证）。
-- **CN 直连分流**：私有 IP、`100.64.0.0/10`、`geosite-cn`、`geoip-cn` 走直连，不消耗 URnetwork 流量；其余走非 CN 出口。
+- **CN 直连分流**：私有 IP、`100.64.0.0/10`、`geosite-cn`、`geoip-cn`、`custom-cn` 走直连，不消耗 URnetwork 流量；其余走非 CN 出口。
+- **自定义规则集 custom-cn**：用户自维护（默认空集合），用于补 `geosite-cn` / `geoip-cn` 漏网的域名/IP；源文件 `rule-sets/custom-cn.json`，规则集更新脚本会编译为 `custom-cn.srs`（编译失败保留旧文件）。
 - **固定出口**：通过 URnetwork API 钉住一个 provider，不随默认出口轮换；`select-exit` 可对候选测速优选（按 IPv4 能力筛选、优先官方 tier 较低者，并打印账号当日流量余额），`pin-exit` 写入配置。
 - **规则集每日更新**（Ubuntu 定时器；Windows 手动运行）：下载 SagerNet 规则库，校验 sha256、编译 `.srs`，失败自动回滚。
 - **出口健康探测**：`auto-exit` 按阈值判断是否切换，**默认 dry-run**；`--apply`/`-Apply` 需手动开启。
@@ -46,14 +47,14 @@
    │  手动设置 HTTP/SOCKS 代理 <服务器IP>:<PORT>
    ▼
 Ubuntu / Windows 独立版  <PORT>（sing-box mixed 入站；来源白名单 127.0.0.1 + <LAN-CIDR>，其余 reject）
-   ├─ 私有 IP / 100.64.0.0/10 / geosite-cn / geoip-cn → direct（宽带直连，不耗 UR 流量）
+   ├─ 私有 IP / 100.64.0.0/10 / geosite-cn / geoip-cn / custom-cn → direct（宽带直连，不耗 UR 流量）
    └─ 其他 → HTTP outbound + TLS → URnetwork 固定出口（API 钉住的 provider）→ 目标
 ```
 
 - URnetwork 免费档参考：**30 GiB/天**（UTC 00:00 重置，UTC+8 08:00）、同时 **1 个 active proxy**。
-- 规则集 `geosite-cn.srs` / `geoip-cn.srs` 由 SagerNet `sing-geosite` / `sing-geoip` 发布转换（sha256 校验）。
-- 需要额外直连的域名：在 `config.json` 的 `route.rules` 里、`geosite-cn` 规则之前加一条
-  `{"domain_suffix": ["example.com"], "action": "route", "outbound": "direct"}` 即可（改完 `sing-box check` 后重启）。
+- 规则集 `geosite-cn.srs` / `geoip-cn.srs` 由 SagerNet `sing-geosite` / `sing-geoip` 发布转换（sha256 校验）；`custom-cn.srs` 由用户可编辑的 `rule-sets/custom-cn.json` 编译，默认空集合。
+- 需要额外直连的域名/IP：可写入 `custom-cn` 规则集（见 `docs/MANUAL.md`），或在 `config.json` 的 `route.rules` 里、`geosite-cn` 规则之前加一条
+  `{"domain_suffix": ["example.com"], "action": "route", "outbound": "direct"}`（改完 `sing-box check` 后重启）。
 - 默认只代理 HTTP/SOCKS（设备侧需支持手动设置代理）；透明网关模式见 `gateway/`（可选，需 sudo，默认不装）。
 
 ## 环境要求
@@ -251,6 +252,7 @@ ur-lan-proxy/
 │   └── urproxy.sh                 # Ubuntu 本机开关函数（安装时复制到配置目录并 source）
 ├── templates/
 │   ├── config.template.json       # sing-box 配置模板（占位符由 install.sh / pin-exit.py 填充）
+│   ├── custom-cn.template.json    # 自定义规则集默认空模板
 │   └── ur-*.service / ur-*.timer  # systemd 用户级单元
 ├── windows/
 │   ├── install.ps1 / install.cmd  # Windows 独立服务端交互式安装（不注册开机自启）

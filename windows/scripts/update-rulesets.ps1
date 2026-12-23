@@ -14,6 +14,7 @@ $RsDir = Join-Path $BaseDir 'rule-sets'
 $LogFile = Join-Path $BaseDir 'update-rulesets.log'
 $workDir = $null
 $script:RestartOnRollback = $false
+$script:CustomCompiled = $false
 $CurlExe = Get-UrCurlPath
 
 function Write-Log {
@@ -95,10 +96,20 @@ function Invoke-Rollback {
     if ($script:HaveOld) {
         Copy-Item -LiteralPath $script:OldGs -Destination $script:RsSite -Force
         Copy-Item -LiteralPath $script:OldGp -Destination $script:RsIp -Force
-        Write-Log "FAIL $Reason; rolled back"
     } else {
         Remove-Item -LiteralPath $script:RsSite -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $script:RsIp -Force -ErrorAction SilentlyContinue
+    }
+    if ($script:CustomCompiled) {
+        if ($script:HaveOldCustom) {
+            Copy-Item -LiteralPath $script:OldCustom -Destination $script:RsCustom -Force
+        } else {
+            Remove-Item -LiteralPath $script:RsCustom -Force -ErrorAction SilentlyContinue
+        }
+    }
+    if ($script:HaveOld) {
+        Write-Log "FAIL $Reason; rolled back"
+    } else {
         Write-Log "FAIL $Reason; removed partial rule-sets"
     }
     if ($script:RestartOnRollback -and $script:WasRunning) {
@@ -124,6 +135,14 @@ try {
     $workDir = Join-Path ([System.IO.Path]::GetTempPath()) ('ur-lan-proxy-rs-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $workDir -Force | Out-Null
 
+    # 自定义规则集源文件：不存在时创建默认空集合；不覆盖用户已有文件
+    $customSrc = Join-Path $RsDir 'custom-cn.json'
+    if (-not (Test-Path -LiteralPath $customSrc)) {
+        $defaultCustom = '{' + "`n" + '  "version": 1,' + "`n" + '  "rules": []' + "`n" + '}' + "`n"
+        Write-UrText -Path $customSrc -Text $defaultCustom
+        Write-Log 'custom-cn.json not found; created default empty rule-set'
+    }
+
     Write-Host '--- 下载并编译 geosite-cn ...'
     try {
         $gs = Build-RuleSet -Repo 'sing-geosite' -Asset 'geosite-cn.db' -Category 'geolocation-cn' -Kind 'geosite' -OutName 'geosite-cn'
@@ -141,6 +160,18 @@ try {
 
     $script:RsSite = Join-Path $RsDir 'geosite-cn.srs'
     $script:RsIp = Join-Path $RsDir 'geoip-cn.srs'
+    $script:RsCustom = Join-Path $RsDir 'custom-cn.srs'
+
+    # 自定义规则集：编译失败只记录并保留旧 custom-cn.srs，不中断官方规则集更新
+    $customBuilt = Join-Path $workDir 'custom-cn.srs'
+    $script:CustomCompiled = $false
+    $customRes = Invoke-ProcessCapture -FilePath $SingBox -Arguments @('rule-set', 'compile', $customSrc, '-o', $customBuilt) -TimeoutSeconds 180
+    if ($customRes.ExitCode -eq 0 -and (Test-Path -LiteralPath $customBuilt) -and (Get-Item -LiteralPath $customBuilt).Length -gt 0) {
+        $script:CustomCompiled = $true
+    } else {
+        Write-Log 'FAIL custom-cn compile (kept old)'
+    }
+
     $script:HaveOld = $false
     if ((Test-Path -LiteralPath $script:RsSite) -and (Test-Path -LiteralPath $script:RsIp)) {
         $script:HaveOld = $true
@@ -150,8 +181,17 @@ try {
         Copy-Item -LiteralPath $script:RsIp -Destination $script:OldGp -Force
     }
 
+    $script:HaveOldCustom = (Test-Path -LiteralPath $script:RsCustom)
+    if ($script:HaveOldCustom) {
+        $script:OldCustom = Join-Path $workDir 'old-custom-cn.srs'
+        Copy-Item -LiteralPath $script:RsCustom -Destination $script:OldCustom -Force
+    }
+
     Copy-Item -LiteralPath $gs -Destination $script:RsSite -Force
     Copy-Item -LiteralPath $gp -Destination $script:RsIp -Force
+    if ($script:CustomCompiled) {
+        Copy-Item -LiteralPath $customBuilt -Destination $script:RsCustom -Force
+    }
 
     $script:Port = 7890
     $confPort = 0
@@ -177,10 +217,13 @@ try {
             Invoke-Rollback -Reason ("sing-box restart after update: " + $restart.Error)
         }
         $script:RestartOnRollback = $false
-$CurlExe = Get-UrCurlPath
     }
 
-    Write-Log ("OK geosite-cn=" + (Get-Item -LiteralPath $script:RsSite).Length + " geoip-cn=" + (Get-Item -LiteralPath $script:RsIp).Length)
+    $customLog = 'custom-cn=kept-old'
+    if ($script:CustomCompiled) {
+        $customLog = 'custom-cn=' + (Get-Item -LiteralPath $script:RsCustom).Length
+    }
+    Write-Log ("OK geosite-cn=" + (Get-Item -LiteralPath $script:RsSite).Length + " geoip-cn=" + (Get-Item -LiteralPath $script:RsIp).Length + " " + $customLog)
 } catch {
     Write-Log ("FAIL " + $_.Exception.Message)
     exit 1

@@ -41,6 +41,12 @@
         "tag": "geoip-cn",
         "format": "binary",
         "path": "__BASE__/rule-sets/geoip-cn.srs"
+      },
+      {
+        "type": "local",
+        "tag": "custom-cn",
+        "format": "binary",
+        "path": "__BASE__/rule-sets/custom-cn.srs"
       }
     ],
     "rules": [
@@ -74,6 +80,11 @@
       },
       {
         "rule_set": "geoip-cn",
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "custom-cn",
         "action": "route",
         "outbound": "direct"
       }

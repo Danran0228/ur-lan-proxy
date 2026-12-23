@@ -19,7 +19,7 @@ cat ~/.config/ur-lan-proxy/install.conf
 | `~/.config/ur-lan-proxy/selected-exit.json` | 当前钉住的 provider 记录（不含令牌），600 |
 | `~/.config/ur-lan-proxy/select-results.json` | 最近一次优选的候选测速结果 |
 | `~/.config/ur-lan-proxy/auto-exit.log` / `auto-exit-state.json` | 每 2 分钟 dry-run 探测的日志与状态 |
-| `~/.config/ur-lan-proxy/rule-sets/*.srs` | CN 域名/CN IP 规则集 |
+| `~/.config/ur-lan-proxy/rule-sets/*.srs` / `custom-cn.json` | geosite-cn / geoip-cn 规则集与 custom-cn 自定义规则集（`custom-cn.json` 为可编辑源文件） |
 | `~/.config/ur-lan-proxy/update-rulesets.sh` / `.log` | 规则集更新脚本与日志 |
 | `~/.config/ur-lan-proxy/urproxy.sh` | Ubuntu 本机开关函数（`~/.bashrc` source） |
 | `~/.config/systemd/user/ur-lan-proxy.service` | sing-box 代理服务 |
@@ -149,3 +149,48 @@ PowerShell（带引号的完整路径必须以 `&` 调用）：
 - 防火墙规则名 `ur-lan-proxy`：管理员权限下安装或 `urproxy share on` 自动放行入站 TCP `<PORT>`（来源 `<LAN_CIDR>`）；非管理员按提示在管理员 PowerShell 执行等价命令。
 - `auto-exit.ps1` 默认 dry-run，日志 `auto-exit.log` / 状态 `auto-exit-state.json`；`-Apply` 才真正切换。
 - 日志：`sing-box.log`、`update-rulesets.log`、`auto-exit.log`；凭据文件 `api-key.txt` / `url.txt` / `config.json` 视同密码。
+
+
+## 10. 自定义分流规则集 custom-cn
+
+`geosite-cn` / `geoip-cn` 之外，可用自定义规则集补漏网域名/IP，默认空集合；由规则集更新脚本编译为 `custom-cn.srs`，并在 `config.json` 中走 `direct`（不覆盖官方规则集）。
+
+- 源文件：`~/.config/ur-lan-proxy/rule-sets/custom-cn.json`（首次安装/首次更新时自动创建，不会覆盖已编辑内容）。格式示例（`domain` / `domain_suffix` / `ip_cidr` 分别放在不同的 rule 对象里，不要混用）：
+  ```json
+  {
+    "version": 1,
+    "rules": [
+      { "domain": ["example.org"] },
+      { "domain_suffix": ["example.com"] },
+      { "ip_cidr": ["203.0.113.0/24"] }
+    ]
+  }
+  ```
+- 修改后重编译并生效：
+  ```bash
+  /usr/bin/sing-box rule-set compile ~/.config/ur-lan-proxy/rule-sets/custom-cn.json -o ~/.config/ur-lan-proxy/rule-sets/custom-cn.srs
+  sing-box check -c ~/.config/ur-lan-proxy/config.json
+  systemctl --user restart ur-lan-proxy.service
+  ```
+  或直接运行 `update-rulesets.sh`（会顺带重编译 `custom-cn`；不覆盖自定义源文件，编译失败保留旧 `.srs`，不中断官方规则集更新）。
+- 已有安装升级：`config.json` / `config.template.json` 的 `route.rule_set` 与 `route.rules` 需在 `geoip-cn` 之后补上 `custom-cn` 条目（`<BASE>` 为数据目录实际路径），然后运行一次 `update-rulesets.sh` 生成 `custom-cn.srs`：
+  `route.rule_set` 追加：
+  ```json
+  {
+    "type": "local",
+    "tag": "custom-cn",
+    "format": "binary",
+    "path": "<BASE>/rule-sets/custom-cn.srs"
+  }
+  ```
+  `route.rules` 追加：
+  ```json
+  {
+    "rule_set": "custom-cn",
+    "action": "route",
+    "outbound": "direct"
+  }
+  ```
+  `outbound` 建议只用 `direct`（自定义集合用于补直连，避免写不可移植的出站 tag）。
+- 每日自动更新脚本不会覆盖自定义源文件；`custom-cn` 编译失败时保留旧 `custom-cn.srs` 并继续更新官方规则集。
+- 可选网关模式：重新运行 `gateway/install-gateway.sh` 会同步 `custom-cn.srs`。

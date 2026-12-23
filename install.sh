@@ -112,6 +112,9 @@ install -m 700 "$SRC/scripts/auto-exit.py" "$BASE/auto-exit.py"
 install -m 700 "$SRC/scripts/pin-exit.py" "$BASE/pin-exit.py"
 install -m 700 "$SRC/scripts/urproxy.sh" "$BASE/urproxy.sh"
 install -m 600 "$SRC/templates/config.template.json" "$BASE/config.template.json"
+if [ ! -f "$BASE/rule-sets/custom-cn.json" ]; then
+  install -m 644 "$SRC/templates/custom-cn.template.json" "$BASE/rule-sets/custom-cn.json"
+fi
 for u in ur-lan-proxy.service ur-ruleset-update.service ur-ruleset-update.timer ur-exit-watch.service ur-exit-watch.timer; do
   install -m 644 "$SRC/templates/$u" "$UNIT_DIR/$u"
 done
@@ -153,7 +156,7 @@ EOF
 fi
 
 # ---------- 4. 规则集（首次安装） ----------
-if [ ! -s "$BASE/rule-sets/geosite-cn.srs" ] || [ ! -s "$BASE/rule-sets/geoip-cn.srs" ]; then
+if [ ! -s "$BASE/rule-sets/geosite-cn.srs" ] || [ ! -s "$BASE/rule-sets/geoip-cn.srs" ] || [ ! -s "$BASE/rule-sets/custom-cn.srs" ]; then
   say '首次安装：下载并编译 CN 分流规则集（需要访问 GitHub API/镜像，可能要 1-2 分钟）...'
   "$BASE/update-rulesets.sh" || say "警告：规则集下载失败，可稍后手动运行 $BASE/update-rulesets.sh"
 fi

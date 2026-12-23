@@ -51,7 +51,36 @@ sysctl -q -p /etc/sysctl.d/99-ur-gateway.conf || true
 
 install -d -m 755 /etc/ur-gateway /etc/ur-gateway/rule-sets /usr/local/lib/ur-gateway
 install -m 600 "$TMP/gateway-config.json" /etc/ur-gateway/config.json
-install -m 644 "$PROXY_HOME/.config/ur-lan-proxy/rule-sets/geosite-cn.srs" "$PROXY_HOME/.config/ur-lan-proxy/rule-sets/geoip-cn.srs" /etc/ur-gateway/rule-sets/
+PROXY_RS="$PROXY_HOME/.config/ur-lan-proxy/rule-sets"
+install -m 644 "$PROXY_RS/geosite-cn.srs" "$PROXY_RS/geoip-cn.srs" /etc/ur-gateway/rule-sets/
+
+SING_BOX="/usr/bin/sing-box"
+[ -x "$SING_BOX" ] || SING_BOX="$(command -v sing-box)"
+
+# custom-cn：优先复制 proxy home 已编译的 .srs；缺失时尝试从 custom-cn.json 编译（缺源则创建默认空源）
+CUSTOM_SRC="$PROXY_RS/custom-cn.json"
+CUSTOM_SRS="$PROXY_RS/custom-cn.srs"
+if [ -f "$CUSTOM_SRS" ]; then
+  install -m 644 "$CUSTOM_SRS" /etc/ur-gateway/rule-sets/custom-cn.srs
+else
+  if [ ! -f "$CUSTOM_SRC" ]; then
+    mkdir -p "$PROXY_RS"
+    cat >"$CUSTOM_SRC" <<'EOF'
+{
+  "version": 1,
+  "rules": []
+}
+EOF
+    chown "$PROXY_USER": "$CUSTOM_SRC" 2>/dev/null || true
+    echo "已在 $CUSTOM_SRC 创建默认空 custom-cn 源文件" >&2
+  fi
+  if ! "$SING_BOX" rule-set compile "$CUSTOM_SRC" -o "$TMP/custom-cn.srs" >/dev/null 2>&1 || [ ! -s "$TMP/custom-cn.srs" ]; then
+    echo "错误：无法编译 $CUSTOM_SRC 为 custom-cn.srs，请检查该文件格式" >&2
+    exit 1
+  fi
+  install -m 644 "$TMP/custom-cn.srs" /etc/ur-gateway/rule-sets/custom-cn.srs
+fi
+
 install -m 755 "$SRC/route-up.sh" /usr/local/lib/ur-gateway/route-up.sh
 install -m 755 "$SRC/route-down.sh" /usr/local/lib/ur-gateway/route-down.sh
 cat >/etc/ur-gateway/route.conf <<EOF
@@ -61,8 +90,6 @@ LAN="$LAN_CIDR"
 EOF
 chmod 600 /etc/ur-gateway/route.conf
 
-SING_BOX="/usr/bin/sing-box"
-[ -x "$SING_BOX" ] || SING_BOX="$(command -v sing-box)"
 "$SING_BOX" check -c /etc/ur-gateway/config.json
 
 cat >/etc/systemd/system/ur-gateway.service <<EOF

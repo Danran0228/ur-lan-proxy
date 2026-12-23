@@ -74,6 +74,11 @@
         "outbound": "direct"
       },
       {
+        "rule_set": "custom-cn",
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
         "network": "udp",
         "action": "reject"
       },
@@ -98,6 +103,12 @@
         "tag": "geoip-cn",
         "format": "binary",
         "path": "/etc/ur-gateway/rule-sets/geoip-cn.srs"
+      },
+      {
+        "type": "local",
+        "tag": "custom-cn",
+        "format": "binary",
+        "path": "/etc/ur-gateway/rule-sets/custom-cn.srs"
       }
     ]
   }

@@ -100,6 +100,7 @@ function Invoke-ChildScript {
 $baseDir = Get-UrBaseDir
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $tplSrc = Join-Path (Join-Path $projectRoot 'templates') 'config.template.json'
+$customTplSrc = Join-Path (Join-Path $projectRoot 'templates') 'custom-cn.template.json'
 $srcUrproxyPs1 = Join-Path $PSScriptRoot 'urproxy.ps1'
 $srcUrproxyCmd = Join-Path $PSScriptRoot 'urproxy.cmd'
 $srcScriptsDir = Join-Path $PSScriptRoot 'scripts'
@@ -107,6 +108,10 @@ $srcScriptsDir = Join-Path $PSScriptRoot 'scripts'
 Write-Host '=== ur-lan-proxy Windows 独立服务端安装 ==='
 if (-not (Test-Path -LiteralPath $tplSrc)) {
     Write-Host "错误：找不到配置模板 $tplSrc（请在项目的 windows 目录内运行安装脚本）。" -ForegroundColor Red
+    exit 1
+}
+if (-not (Test-Path -LiteralPath $customTplSrc)) {
+    Write-Host "错误：找不到自定义规则集模板 $customTplSrc（请在项目的 windows 目录内运行安装脚本）。" -ForegroundColor Red
     exit 1
 }
 if (-not (Test-Path -LiteralPath $srcUrproxyPs1) -or -not (Test-Path -LiteralPath $srcUrproxyCmd) -or -not (Test-Path -LiteralPath $srcScriptsDir)) {
@@ -210,6 +215,11 @@ New-Item -ItemType Directory -Path $baseDir -Force | Out-Null
 $ruleSetsDir = Join-Path $baseDir 'rule-sets'
 New-Item -ItemType Directory -Path $ruleSetsDir -Force | Out-Null
 
+$customSrc = Join-Path $ruleSetsDir 'custom-cn.json'
+if (-not (Test-Path -LiteralPath $customSrc)) {
+    Copy-Item -LiteralPath $customTplSrc -Destination $customSrc -Force
+}
+
 Copy-Item -LiteralPath $srcUrproxyPs1 -Destination (Join-Path $baseDir 'urproxy.ps1') -Force
 Copy-Item -LiteralPath $srcUrproxyCmd -Destination (Join-Path $baseDir 'urproxy.cmd') -Force
 foreach ($scriptFile in @(Get-ChildItem -LiteralPath $srcScriptsDir -Filter '*.ps1' -File)) {
@@ -244,9 +254,11 @@ if ($apiKey) {
 # ---------- 3. 首次规则集 ----------
 $rsSite = Join-Path $ruleSetsDir 'geosite-cn.srs'
 $rsIp = Join-Path $ruleSetsDir 'geoip-cn.srs'
+$rsCustom = Join-Path $ruleSetsDir 'custom-cn.srs'
 $needRules = $false
 if (-not (Test-Path -LiteralPath $rsSite) -or (Get-Item -LiteralPath $rsSite).Length -eq 0) { $needRules = $true }
 if (-not (Test-Path -LiteralPath $rsIp) -or (Get-Item -LiteralPath $rsIp).Length -eq 0) { $needRules = $true }
+if (-not (Test-Path -LiteralPath $rsCustom) -or (Get-Item -LiteralPath $rsCustom).Length -eq 0) { $needRules = $true }
 if ($needRules) {
     Write-Host '首次安装：下载并编译 CN 分流规则集（需要访问 GitHub API/镜像，可能要 1-2 分钟）...'
     $rc = Invoke-ChildScript -ScriptPath (Join-Path $baseDir 'update-rulesets.ps1')
