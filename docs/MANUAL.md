@@ -21,6 +21,7 @@ cat ~/.config/ur-lan-proxy/install.conf
 | `~/.config/ur-lan-proxy/auto-exit.log` / `auto-exit-state.json` | 每 2 分钟 dry-run 探测的日志与状态 |
 | `~/.config/ur-lan-proxy/rule-sets/*.srs` / `custom-cn.json` | geosite-cn / geoip-cn 规则集与 custom-cn 自定义规则集（`custom-cn.json` 为可编辑源文件） |
 | `~/.config/ur-lan-proxy/update-rulesets.sh` / `.log` | 规则集更新脚本与日志 |
+| `~/.config/ur-lan-proxy/custom-cn.py` | custom-cn 自定义规则集命令行维护工具（list/find/test/add/edit/delete） |
 | `~/.config/ur-lan-proxy/urproxy.sh` | Ubuntu 本机开关函数（`~/.bashrc` source） |
 | `~/.config/systemd/user/ur-lan-proxy.service` | sing-box 代理服务 |
 | `~/.config/systemd/user/ur-ruleset-update.{service,timer}` | 每日规则集更新 |
@@ -166,6 +167,19 @@ PowerShell（带引号的完整路径必须以 `&` 调用）：
     ]
   }
   ```
+- 命令行维护（Linux，脚本安装为 `~/.config/ur-lan-proxy/custom-cn.py`；Windows 见 `windows/README.md`）：
+  ```bash
+  python3 ~/.config/ur-lan-proxy/custom-cn.py list
+  python3 ~/.config/ur-lan-proxy/custom-cn.py list --type domain
+  python3 ~/.config/ur-lan-proxy/custom-cn.py find example
+  python3 ~/.config/ur-lan-proxy/custom-cn.py test example.com
+  python3 ~/.config/ur-lan-proxy/custom-cn.py add domain_suffix example.com
+  python3 ~/.config/ur-lan-proxy/custom-cn.py add ip_cidr 203.0.113.0/24
+  python3 ~/.config/ur-lan-proxy/custom-cn.py edit domain_suffix example.com example.net
+  python3 ~/.config/ur-lan-proxy/custom-cn.py delete domain_suffix example.net
+  ```
+  类型 `type` 为 `domain` / `domain_suffix` / `domain_keyword` / `ip_cidr`；`edit` 别名 `modify`，`delete` 别名 `rm` / `remove`；`test` 用 `sing-box rule-set match -f source` 只读检查，命中返回 0、未命中返回 1；`list` / `find` / `test` 均为只读。`--help` 查看帮助。
+  写操作（`add` / `edit` / `delete`）会自动执行 `sing-box check -c ~/.config/ur-lan-proxy/config.json`：失败时打印 sing-box 错误摘要、恢复原 `custom-cn.json` 并退出非 0（不重启）；成功后自动重启 `ur-lan-proxy.service`，重启失败时 JSON 保持新内容并提示手动重启（退出非 0）。重复 `add` 与相同值的 `edit` 为幂等提示（退出码 0，不写文件、不重启）。
 - 修改后校验并生效（source 模式无需编译）：
   ```bash
   /usr/bin/sing-box check -c ~/.config/ur-lan-proxy/config.json

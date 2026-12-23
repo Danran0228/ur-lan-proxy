@@ -108,6 +108,7 @@ say '--- 写入脚本、模板与 systemd 用户级 unit'
 install -d -m 700 "$BASE" "$BASE/rule-sets" "$UNIT_DIR"
 install -m 700 "$SRC/scripts/update-rulesets.sh" "$BASE/update-rulesets.sh"
 install -m 700 "$SRC/scripts/select-exit.py" "$BASE/select-exit.py"
+install -m 700 "$SRC/scripts/custom-cn.py" "$BASE/custom-cn.py"
 install -m 700 "$SRC/scripts/auto-exit.py" "$BASE/auto-exit.py"
 install -m 700 "$SRC/scripts/pin-exit.py" "$BASE/pin-exit.py"
 install -m 700 "$SRC/scripts/urproxy.sh" "$BASE/urproxy.sh"

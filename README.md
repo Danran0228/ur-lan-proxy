@@ -32,7 +32,7 @@
 
 - **一个端口同时支持 HTTP / SOCKS**：sing-box `mixed` 入站，局域网设备手动填 `<服务器IP>:<PORT>` 即可（无认证）。
 - **CN 直连分流**：私有 IP、`100.64.0.0/10`、`geosite-cn`、`geoip-cn`、`custom-cn` 走直连，不消耗 URnetwork 流量；其余走非 CN 出口。
-- **自定义规则集 custom-cn**：用户自维护（默认空集合），用于补 `geosite-cn` / `geoip-cn` 漏网的域名/IP；`config.json` 以 source 模式直接引用可编辑的 `rule-sets/custom-cn.json`，改完无需编译，校验并重启即生效。
+- **自定义规则集 custom-cn**：用户自维护（默认空集合），用于补 `geosite-cn` / `geoip-cn` 漏网的域名/IP；`config.json` 以 source 模式直接引用可编辑的 `rule-sets/custom-cn.json`，改完无需编译，校验并重启即生效；提供命令行维护工具 `custom-cn.py` / `custom-cn.ps1`（`list` / `find` / `test` / `add` / `edit` / `delete`），写操作自动校验并在失败时回滚。
 - **固定出口**：通过 URnetwork API 钉住一个 provider，不随默认出口轮换；`select-exit` 可对候选测速优选（按 IPv4 能力筛选、优先官方 tier 较低者，并打印账号当日流量余额），`pin-exit` 写入配置。
 - **规则集每日更新**（Ubuntu 定时器；Windows 手动运行）：下载 SagerNet 规则库，校验 sha256、编译 `.srs`，失败自动回滚。
 - **出口健康探测**：`auto-exit` 按阈值判断是否切换，**默认 dry-run**；`--apply`/`-Apply` 需手动开启。
@@ -247,6 +247,7 @@ ur-lan-proxy/
 ├── scripts/
 │   ├── select-exit.py             # 候选 provider 测速优选 → select-results.json
 │   ├── pin-exit.py                # 钉住选定 provider → config.json / url.txt / selected-exit.json
+│   ├── custom-cn.py               # custom-cn 规则集命令行维护（增删改查/测试，自动校验+重启）
 │   ├── auto-exit.py               # 出口健康探测/自动切换逻辑（默认 dry-run）
 │   ├── update-rulesets.sh         # CN 分流规则集下载 + 校验 + 编译 + 重启
 │   └── urproxy.sh                 # Ubuntu 本机开关函数（安装时复制到配置目录并 source）
@@ -262,6 +263,7 @@ ur-lan-proxy/
 │   │   ├── update-rulesets.ps1    # 规则集下载/校验/编译/回滚/重启
 │   │   ├── select-exit.ps1        # 候选 provider 测速优选
 │   │   ├── pin-exit.ps1           # 钉住固定出口并写配置
+│   │   ├── custom-cn.ps1          # custom-cn 规则集命令行维护（Windows，自动校验+重启）
 │   │   └── auto-exit.ps1          # 出口健康探测/自动切换（默认 dry-run）
 │   └── README.md
 ├── gateway/                       # 可选：透明网关模式（TUN + 策略路由，需 sudo，默认不装）

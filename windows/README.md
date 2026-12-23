@@ -17,6 +17,7 @@
 | `scripts/update-rulesets.ps1` | 下载、校验、编译官方 CN 分流规则集并替换/重启，同时校验 custom-cn 源文件 |
 | `scripts/select-exit.ps1` | 候选 provider 测速优选 → `select-results.json` |
 | `scripts/pin-exit.ps1` | 钉住选定 provider → `config.json` / `url.txt` / `selected-exit.json` |
+| `scripts/custom-cn.ps1` | custom-cn 规则集命令行维护（增删改查/测试，自动校验+重启） |
 | `scripts/auto-exit.ps1` | 出口健康探测/自动切换逻辑（默认 dry-run） |
 | `README.md` | 本说明 |
 
@@ -140,6 +141,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\upda
   ]
 }
 ```
+
+命令行维护（安装后位于 `%APPDATA%\ur-lan-proxy\custom-cn.ps1`）：
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\custom-cn.ps1" list
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\custom-cn.ps1" list -Type domain
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\custom-cn.ps1" find example
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\custom-cn.ps1" test example.com
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\custom-cn.ps1" add domain_suffix example.com
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\custom-cn.ps1" add ip_cidr 203.0.113.0/24
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\custom-cn.ps1" edit domain_suffix example.com example.net
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\custom-cn.ps1" delete domain_suffix example.net
+```
+
+- 类型 `type` 为 `domain` / `domain_suffix` / `domain_keyword` / `ip_cidr`；`edit` 别名 `modify`，`delete` 别名 `rm` / `remove`；`test` 用 `sing-box.exe rule-set match -f source` 只读检查，命中返回 0、未命中返回 1；`list` / `find` / `test` 只读；`-Help` / `--help` 查看帮助。
+- 写操作（`add` / `edit` / `delete`）自动执行 `sing-box check -c "%APPDATA%\ur-lan-proxy\config.json"`：失败时打印 sing-box 错误摘要、恢复原 `custom-cn.json` 并退出非 0（不重启）；成功后调用 `Restart-UrLocalSingBox` 重启本机 sing-box。若因权限（如管理员进程 Access denied）无法停止旧进程，JSON 保持新内容，返回非 0 并提示：请在管理员 PowerShell 执行 `urproxy off` 再 `urproxy on`。重复 `add` 与相同值的 `edit` 为幂等提示（退出码 0，不写文件、不重启）。
 
 修改后校验并重启（source 模式无需编译；`sing-box.exe` 可用安装时的路径或加入 PATH）：
 
