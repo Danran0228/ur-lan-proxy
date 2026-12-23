@@ -58,7 +58,7 @@ tail -20 ~/.config/ur-lan-proxy/auto-exit.log
 
 ## 3. 更换固定出口 / 重新优选
 
-1. 重新测速（会删除并重建临时 proxy，期间服务短暂中断；免费档同时只能 1 个 active proxy）：
+1. 重新测速（会**先移除当前 active proxy** 再删除并重建临时 proxy，期间服务短暂中断；免费档同时只能 1 个 active proxy；测速后请紧接着运行 `pin-exit.py` 钉住新出口）：
    ```bash
    python3 ~/.config/ur-lan-proxy/select-exit.py --countries JP,KR,TW,SG --pace 13
    ```

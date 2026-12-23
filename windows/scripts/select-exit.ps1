@@ -238,15 +238,19 @@ foreach ($cc in $countryCodes) {
 }
 Write-Host ("candidates: {0}" -f $cands.Count)
 
+# 免费档每账号只允许 1 个 active proxy：测速前先移除现有 client 腾出名额
+# （否则 auth-client 会报 client_limit_exceeded，全部候选 CREATE-FAIL）
 $existing = @(Get-ActiveClients)
 if ($existing.Count -gt 0) {
-    $tags = @()
     foreach ($p in $existing) {
-        $cid = [string](Get-UrValue -Object $p -Key 'client_id')
-        if ($cid.Length -gt 8) { $cid = $cid.Substring(0, 8) }
-        $tags += $cid
+        $oldCid = [string](Get-UrValue -Object $p -Key 'client_id')
+        if ($oldCid) {
+            $ok = Remove-UrClient -ClientId $oldCid
+            $tag = $oldCid
+            if ($tag.Length -gt 8) { $tag = $tag.Substring(0, 8) }
+            Write-Host ('removing existing active client ' + $tag + ' ok=' + $ok)
+        }
     }
-    Write-Host ('WARNING active proxies exist: ' + ($tags -join ','))
 }
 
 $results = @()

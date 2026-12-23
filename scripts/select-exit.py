@@ -130,9 +130,14 @@ def main():
                           'est_bps': p.get('estimated_bytes_per_second')})
     print(f'candidates: {len(cands)}', flush=True)
 
+    # 免费档每账号只允许 1 个 active proxy：测速前先移除现有 client 腾出名额
+    # （否则 auth-client 会报 client_limit_exceeded，全部候选 CREATE-FAIL）
     existing = active_clients()
     if existing:
-        print('WARNING active proxies exist: ' + ','.join(str(p.get('client_id'))[:8] for p in existing), flush=True)
+        for p in existing:
+            cid0 = p.get('client_id')
+            ok0 = remove_client(cid0) if cid0 else False
+            print(f'removing existing active client {str(cid0)[:8]} ok={ok0}', flush=True)
 
     out_path = BASE / 'select-results.json'
     results = []

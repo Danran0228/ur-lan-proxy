@@ -130,7 +130,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\sele
 powershell -NoProfile -ExecutionPolicy Bypass -File "%APPDATA%\ur-lan-proxy\pin-exit.ps1"
 ```
 
-- `select-exit.ps1`：location id 从公开 API `/network/provider-locations` 动态查询（不硬编码）；对每个 location 取估算速度靠前的候选，经 `auth-client` 建临时 proxy，用 `curl.exe` 探测 `my-ip-info`、`gstatic` 延迟和 `speed.cloudflare.com` 3 MB 下载，随后 `remove-client`；结果写入 `select-results.json`。免费档同时只能有 1 个 active proxy，运行期间服务会短暂中断。
+- `select-exit.ps1`：location id 从公开 API `/network/provider-locations` 动态查询（不硬编码）；对每个 location 取估算速度靠前的候选，经 `auth-client` 建临时 proxy，用 `curl.exe` 探测 `my-ip-info`、`gstatic` 延迟和 `speed.cloudflare.com` 3 MB 下载，随后 `remove-client`；结果写入 `select-results.json`。免费档同时只能有 1 个 active proxy：测速前会**先移除该账号现有 active proxy** 腾出名额，运行期间服务会短暂中断，随后紧接着运行 `pin-exit.ps1` 钉住新出口后恢复。
 - `pin-exit.ps1`：默认从 `select-results.json` 存活候选中按（最小 `lat_ms`，再按 `-dl_mbps`）取第一；也可指定 `-ProviderId <provider_client_id>`。会先移除现有 active client，再 `auth-client` 钉住；渲染 `config.template.json` → `config.json`，写 `url.txt`、`selected-exit.json`（`selected_at` 为 `yyyy-MM-dd`）；运行 `sing-box check`；若本机 sing-box 在跑则重启。**不会打印令牌**。
 - 如果安装时跳过了优选：补好 `api-key.txt` 后运行上面两条，再确认模式为本机（`urproxy set` 选 1）并 `urproxy on`。
 
